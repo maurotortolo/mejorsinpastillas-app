@@ -63,6 +63,8 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .seg button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;height:40px;padding:0 10px;font-variant-numeric:tabular-nums}
 .seg button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--on);font-weight:700}
 .seg.scale button{min-width:0;flex:1 0 8%;padding:0}
+.seg.pct{display:grid;grid-template-columns:repeat(6,1fr)}
+.seg.pct button{min-width:0;padding:0}
 .num{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center;max-width:260px}
 .num button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px;font-weight:700}
 .num input{height:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
@@ -195,7 +197,7 @@ function demo(){
   for(var i=0;i<42;i++){
     var day=addDays(start,i);if(day>today())break;
     var k=i/41, e={};
-    e.qc=[50,75,75,100,75][Math.floor(rnd()*5)]; if(k<0.3&&rnd()<0.5)e.qc=50;
+    e.qc=[50,60,70,80,90,100][Math.floor(rnd()*6)]; if(k<0.3&&rnd()<0.5)e.qc=[40,50,60][Math.floor(rnd()*3)];
     e.pb=(rnd()<0.5?"10:":"11:")+(rnd()<0.5?"00":"30"); e.ub=(rnd()<0.6?"20:":"21:")+(rnd()<0.5?"00":"30");
     if(dow(day)%2===0&&rnd()<0.6+k*0.3){e.e1=true;e.e1a="fuerza";} if(rnd()<0.4+k*0.3){e.e2=true;e.e2a=rnd()<0.7?"caminata":"ciclismo";}
     e.pasos=Math.round((5000+k*3000+rnd()*3000)/500)*500;
@@ -240,7 +242,7 @@ function notices(){
 function control(r,d){
   var v=dayQ(d)[r.id], h="";
   if(r.t==="check")return "";
-  if(r.t==="pct"){h='<div class="seg" role="group" aria-label="'+esc(r.label)+'">'+[0,25,50,75,100].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+' %</button>';}).join("")+"</div>";}
+  if(r.t==="pct"){h='<div class="seg pct" role="group" aria-label="'+esc(r.label)+'">'+[0,10,20,30,40,50,60,70,80,90,100].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+' %</button>';}).join("")+"</div>";}
   else if(r.t==="sat"){h='<div class="seg" role="group" aria-label="Saciedad">'+[["=","= Justo"],["+","+ De más"],["-","− De menos"]].map(function(o){return '<button data-set="'+r.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";}
   else if(r.t==="scale"){h='<div class="seg scale" role="group" aria-label="'+esc(r.label)+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+"</button>";}).join("")+"</div>";}
   else if(r.t==="time"){h='<input type="time" id="in_'+r.id+'" data-time="'+r.id+'" value="'+(v||"")+'" aria-label="'+esc(r.label)+'">';}
