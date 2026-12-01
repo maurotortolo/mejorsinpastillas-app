@@ -140,6 +140,20 @@ table.mes td.dn{color:var(--warn);font-weight:700}
 .nitem b{flex:none;min-width:58px;color:var(--warn)}
 .nitem span{white-space:pre-wrap}
 td .nt{display:block;font-size:13px;color:var(--warn);white-space:pre-wrap;margin-top:2px}
+/* modo entrenador e importación de marcas del entrenador */
+.by{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.irow{padding:10px 0;border-top:1px solid var(--line)}
+.irow:first-of-type{border-top:0}
+.irow .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.irow .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.choice{display:flex;gap:8px;margin-top:8px}
+.choice label{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:0;background:var(--bg)}
+.choice input{width:20px;height:20px;flex:none;accent-color:var(--green)}
+.plist{display:flex;flex-direction:column}
+.pitem{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.pitem:first-child{border-top:0}
+.pitem button.pick{flex:1;text-align:left;background:none;border:0;padding:0}
+.pitem b{display:block;font-size:17px}
 </style>
 </head>
 <body>
@@ -198,7 +212,8 @@ function demo(){
   var reps={pm:8,sq:8,pp:8,remo:10,dom:5,gr:40};
   Object.keys(plan).forEach(function(ex){plan[ex].forEach(function(kg,i){add(ex,(3-i)*30+3,kg,reps[ex]+(i===3?1:0));});});
   var notes={};notes[monthKey(shiftDate(-33))]="Esguince de tobillo izquierdo a mitad de mes. Faltó dos semanas y bajamos la carga en piernas.";notes[monthKey(shiftDate(-3))]="Volvió a entrenar completo, sin dolor.";
-  return {v:1,demo:true,prof:"",plazo:"6",names:{remo:"a un brazo",pm2:"",sq2:""},logs:logs,nextId:id,notes:notes,
+  var lastM=shiftDate(-3);logs.forEach(function(l){if(l.date===lastM&&l.ex!=="gr")l.by="Lucía Gómez";});
+  return {v:1,demo:true,prof:"Lucía Gómez",plazo:"6",names:{remo:"a un brazo",pm2:"",sq2:""},logs:logs,nextId:id,notes:notes,
     goals:{tp:{ex:"pm",kg:80,n:8},ep:{ex:"sq",kg:70,n:8},eb:{ex:"pp",kg:45,n:8},tb:{ex:"remo",kg:30,n:10}}};
 }
 function blank(){return {v:1,demo:false,prof:"",plazo:"",names:{remo:"",pm2:"",sq2:""},logs:[],nextId:1,goals:{},notes:{}};}
@@ -268,6 +283,7 @@ function renderMes(){
   var h=topNotices()+demoBanner();
   var sm=suggestedMonth(), done=!!noteOf(sm)||allExIds().some(function(id){return bestIn(id,sm);});
   h+='<button class="btn" id="fillMonth" style="padding:16px;font-size:19px">'+(done?"Revisar ":"Completar ")+monthFull(sm)+'</button>';
+  h+='<button class="btn ghost" id="pasteCoach">Pegar marcas de mi entrenador</button>';
   var ms=monthsShown();
   if(!ms.length){
     h+='<div class="card"><h3>¿Cómo se usa?</h3><p class="muted" style="margin:0">Al final de cada mes, tocá el botón de arriba y anotá, para cada ejercicio, la carga más alta que usaste y cuántas repeticiones hiciste con ella. Si en algún ejercicio no entrenaste, dejalo en blanco. La app arma tu tabla y tus gráficos.</p></div>';
@@ -288,6 +304,7 @@ function renderMes(){
   main.innerHTML=h;
   var sc=main.querySelector(".tscroll");if(sc)sc.scrollLeft=sc.scrollWidth;
   document.getElementById("fillMonth").onclick=function(){openMonth(sm);};
+  document.getElementById("pasteCoach").onclick=openPaste;
   var sd=document.getElementById("sendDoc");if(sd)sd.onclick=sendDoc;
 }
 
@@ -307,6 +324,7 @@ function openMonth(k){
       if(BASE_EX[id].variant)h+='<input type="text" data-f="var" value="'+esc(S.names[id]||"")+'" placeholder="'+(id==="remo"?"Variante de remo (opcional)":id==="pm2"?"¿Cuál? Por ejemplo, peso muerto rumano":"¿Cuál? Por ejemplo, sentadilla búlgara")+'" aria-label="Variante de '+esc(exName(id))+'" style="margin-bottom:6px">';
       var prevHtml=ref?'<div class="prev">'+shortMark(ref.l,id)+(u==="m"?"":" rep")+(ref.k!==prevK?"<small>último: "+monthLabel(ref.k)+"</small>":"")+"</div>":'<div class="prev none">Sin registro</div>';
       var dt=cur?deltaTxt(cur.kg,cur.n,ref&&ref.l,id):{c:"",t:""};
+      if(cur&&cur.by)dt.t=(dt.t?dt.t+" · ":"")+"cargado por "+cur.by;
       h+='<div class="cmp">'+prevHtml+'<div><div class="mrow"><input type="number" inputmode="decimal" step="0.5" min="0" data-f="kg" value="'+(cur?cur.kg:"")+'" aria-label="Kilos en '+esc(exName(id))+" en "+monthFull(k)+'"><span>kg ×</span><input type="number" inputmode="numeric" min="1" data-f="n" value="'+(cur?cur.n:"")+'" aria-label="'+(u==="m"?"Metros":"Repeticiones")+" en "+esc(exName(id))+'"><span>'+(u==="m"?"m":"rep")+'</span></div><div class="dl '+dt.c+'" aria-live="polite">'+dt.t+"</div></div></div>";
       h+="</div>";
     });
@@ -416,7 +434,7 @@ function renderProgreso(){
   var mb=monthlyBest(progEx);
   h+='<div class="card"><label for="exSel">Ejercicio</label><select id="exSel" style="margin-bottom:12px">'+opts+"</select>";
   h+='<h3>Carga máxima de cada mes</h3>'+chartSVG(progEx);
-  if(mb.length){h+='<table style="margin-top:8px"><thead><tr><th>Mes</th><th>Mejor marca</th><th></th></tr></thead><tbody>'+mb.slice().reverse().map(function(m){return "<tr><td style=\"white-space:nowrap;vertical-align:top\">"+monthLabel(m.k)+"</td><td>"+markTxt(m.l,progEx)+(noteOf(m.k)?'<span class="nt">'+esc(noteOf(m.k))+"</span>":"")+'</td><td class="del"><button class="icon-btn" data-delm="'+progEx+"|"+m.k+'">Borrar</button></td></tr>';}).join("")+"</tbody></table>";}
+  if(mb.length){h+='<table style="margin-top:8px"><thead><tr><th>Mes</th><th>Mejor marca</th><th></th></tr></thead><tbody>'+mb.slice().reverse().map(function(m){return "<tr><td style=\"white-space:nowrap;vertical-align:top\">"+monthLabel(m.k)+"</td><td>"+markTxt(m.l,progEx)+(m.l.by?'<span class="by">Cargado por '+esc(m.l.by)+"</span>":"")+(noteOf(m.k)?'<span class="nt">'+esc(noteOf(m.k))+"</span>":"")+'</td><td class="del"><button class="icon-btn" data-delm="'+progEx+"|"+m.k+'">Borrar</button></td></tr>';}).join("")+"</tbody></table>";}
   else h+='<p class="muted">Todavía no hay marcas de este ejercicio.</p>';
   h+='<p class="muted" style="margin:10px 0 0">Si un mes subís la carga, es normal que bajen un poco las repeticiones. Lo importante es la tendencia a lo largo de los meses. Los meses marcados con ● en naranja tienen observaciones (lesión, faltas, viajes) que pueden explicar un retroceso.</p></div>';
   main.innerHTML=h;
@@ -446,6 +464,7 @@ function renderMetas(){
 
 function renderMas(){
   var h='<div class="card"><h3>Tus datos</h3><label for="prof">Profesional a cargo del plan</label><input id="prof" type="text" value="'+esc(S.prof||"")+'" placeholder="Nombre de tu entrenador o entrenadora"></div>';
+  h+='<div class="card"><h3>Tu entrenador puede cargar tus marcas</h3><p class="muted" style="margin:0 0 10px">Al terminar cada mes, tu entrenador o entrenadora completa tus cargas máximas desde su teléfono y te las manda por WhatsApp. Tocás el link y quedan guardadas acá. Mandale este link una sola vez para que tenga el modo entrenador.</p><div class="row"><button class="btn" id="inviteCoach">Mandarle el link a mi entrenador</button></div><div class="row" style="margin-top:8px"><button class="btn sec" id="pasteCoach2">Pegar marcas de mi entrenador</button></div></div>';
   h+='<div class="card"><h3>Nombres de tus variantes</h3><p class="muted" style="margin:0 0 10px">Por ejemplo: peso muerto rumano, sentadilla búlgara, remo a un brazo, remo Pendlay o remo con apoyo en banco (seal row).</p>'+
     [["pm2","Otro peso muerto"],["sq2","Otra sentadilla"],["remo","Remo"]].map(function(a){return '<label for="nm_'+a[0]+'">'+a[1]+'</label><input id="nm_'+a[0]+'" data-name="'+a[0]+'" type="text" value="'+esc(S.names[a[0]]||"")+'" style="margin-bottom:10px">';}).join("")+"</div>";
   h+='<div class="card"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px">Tus registros se guardan solo en este teléfono. Si cambiás de teléfono o borrás los datos del navegador, se pierden. Una vez por mes, guardá una copia de seguridad, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bkFile">Guardar copia de seguridad</button></div><div class="row" style="margin-top:8px"><button class="btn sec" id="bkCopy">Copiar como texto</button></div><label for="bkUp" style="margin-top:12px">Para recuperar tus datos, elegí el archivo de tu copia</label><input id="bkUp" type="file" accept=".json,application/json,text/plain"><label for="bkIn" style="margin-top:12px">O pegá acá la copia en texto</label><textarea id="bkIn" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkLoad">Recuperar datos</button></div></div>';
@@ -454,6 +473,11 @@ function renderMas(){
   h+='<footer>Mejor Sin Pastillas · Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
   document.getElementById("prof").onchange=function(e){S.prof=e.target.value;save();toast("Guardado");};
+  document.getElementById("inviteCoach").onclick=function(){
+    var txt="Hola! Uso la app Mejor Sin Pastillas para registrar mi fuerza. Al terminar cada mes, ¿me cargás mis cargas máximas desde acá y me las mandás por WhatsApp? No hace falta instalar nada ni crear una cuenta:\n"+baseURL()+"#entrenador";
+    location.href="https://wa.me/?text="+encodeURIComponent(txt);
+  };
+  document.getElementById("pasteCoach2").onclick=openPaste;
   main.querySelectorAll("[data-name]").forEach(function(i){i.onchange=function(){S.names[i.getAttribute("data-name")]=i.value.trim();save();toast("Guardado");};});
   function backupDone(){S.lastBackup=new Date().toISOString();save();}
   function restoreObj(d){d=migrate(d);confirmSheet("¿Reemplazar tus datos actuales por los de la copia de seguridad?","Recuperar",function(){S=d;S.demo=false;save();render();toast("Datos recuperados");});}
@@ -481,6 +505,9 @@ function renderMas(){
 function fallbackCopy(txt){var b=document.getElementById("bkIn");b.value=txt;b.select();toast("Seleccioné la copia en el recuadro: copiala a mano");}
 
 function render(){
+  var nav=document.querySelector("nav");
+  if(mode==="coach"){nav.style.display="none";document.getElementById("title").textContent="Modo entrenador";document.getElementById("subtitle").textContent="Cargá las marcas del mes de cada paciente y mandáselas por WhatsApp.";renderCoach();main.scrollTop=0;return;}
+  nav.style.display="";document.getElementById("title").textContent="Fuerza";
   document.querySelectorAll("nav button").forEach(function(b){if(b.getAttribute("data-view")===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   var sub={mes:"Tu mejor marca de cada mes, como en el cuaderno.",progreso:"Cómo crece tu fuerza mes a mes.",metas:"Tus marcas objetivo, según tu plan.",mas:"Ajustes y copia de seguridad."}[view];
   document.getElementById("subtitle").textContent=sub;
@@ -531,6 +558,169 @@ function confirmSheet(msg,label,ok){
   document.getElementById("cfYes").onclick=function(){closeSheet();ok();};
 }
 
+/* ===== Marcas cargadas por el entrenador =====
+   Sin servidor: el entrenador completa el mes en su teléfono (modo entrenador, fuerza/#entrenador)
+   y le manda al paciente por WhatsApp un link con los datos (fuerza/#c=...). Al abrirlo, el paciente
+   revisa y guarda en su registro (msp_fuerza_v1). El teléfono del entrenador guarda solo lo que envió
+   (msp_entrenador_v1), para comparar con el mes anterior de cada paciente. */
+var mode="pac";
+var CKEY="msp_entrenador_v1", C=null;
+var cf={p:"",m:null,vals:{},names:{},obs:""};
+function baseURL(){return location.origin+location.pathname;}
+function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)));}
+function nameWith(names,id){var b=BASE_EX[id];if(b.variant&&names&&names[id])return (id==="remo"?"Remo ":"")+names[id];return b.name;}
+function marcaTxt(id,kg,n){return (kg?num(kg)+" kg":(BASE_EX[id].bw?"peso corporal":"0 kg"))+" × "+n+" "+(unit(id)==="m"?"m":"rep");}
+function parsePayload(s){
+  var m=/[#&?]c=([A-Za-z0-9_-]+)/.exec(s||"");if(!m)return null;
+  var o;try{o=JSON.parse(b64d(m[1]));}catch(e){return null;}
+  if(!o||o.t!==1||!/^\d{4}-(0[1-9]|1[0-2])$/.test(o.m))return null;
+  var d={};Object.keys(o.d||{}).forEach(function(id){if(!BASE_EX.hasOwnProperty(id))return;var a=o.d[id];if(!Array.isArray(a))return;var kg=+a[0],n=parseInt(a[1],10);if(isFinite(kg)&&kg>=0&&kg<=1000&&n>=1&&n<=10000)d[id]=[Math.round(kg*10)/10,n];});
+  var obs=typeof o.o==="string"?o.o.trim().slice(0,1000):"";
+  if(!Object.keys(d).length&&!obs)return null;
+  var v={};["pm2","sq2","remo"].forEach(function(id){if(o.v&&typeof o.v[id]==="string"&&o.v[id].trim())v[id]=o.v[id].trim().slice(0,60);});
+  return {m:o.m,e:typeof o.e==="string"?o.e.trim().slice(0,80):"",p:typeof o.p==="string"?o.p.trim().slice(0,80):"",d:d,v:v,o:obs};
+}
+function route(){
+  var h=location.hash||"";
+  if(/^#entrenador/.test(h)){mode="coach";render();return;}
+  mode="pac";render();
+  if(/[#&]c=/.test(h)){var P=parsePayload(h);try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+    if(P)openImport(P);else toast("Ese link de tu entrenador está incompleto. Pedile que te lo reenvíe.");}
+}
+
+/* --- Paciente: revisar y guardar las marcas que mandó el entrenador --- */
+function openPaste(){
+  sheet.innerHTML='<h3 id="sheetTitle">Marcas de tu entrenador</h3><p class="muted" style="margin:0">Copiá el mensaje de WhatsApp que te mandó tu entrenador (o solo el link) y pegalo acá.</p><textarea id="pasteIn" rows="5" placeholder="Pegá acá el mensaje"></textarea><div class="row"><button class="btn ghost" id="pNo2">Cancelar</button><button class="btn" id="pGo">Continuar</button></div>';
+  sheetBg.classList.add("open");
+  document.getElementById("pNo2").onclick=closeSheet;
+  document.getElementById("pGo").onclick=function(){var P=parsePayload(document.getElementById("pasteIn").value);if(!P){toast("No encontré marcas en ese texto. Pegá el mensaje completo o el link.");return;}openImport(P);};
+}
+function openImport(P){
+  var coach=P.e||"Tu entrenador";
+  var names={};["pm2","sq2","remo"].forEach(function(id){names[id]=S.names[id]||P.v[id]||"";});
+  var h='<h3 id="sheetTitle">Marcas de tu entrenador</h3>';
+  h+='<p style="margin:0"><b>'+esc(coach)+'</b> cargó tus mejores marcas de <b>'+monthFull(P.m)+'</b>.'+(P.p?'<span class="by">Para: '+esc(P.p)+"</span>":"")+"</p>";
+  if(isIOS()&&!standalone())h+='<div class="hint">¿Tenés la app instalada en la pantalla de inicio? En el iPhone, la app instalada guarda sus datos aparte. En ese caso, copiá el mensaje de tu entrenador, abrí la app desde la pantalla de inicio y tocá <b>Pegar marcas de mi entrenador</b>.</div>';
+  var ids=allExIds().filter(function(id){return P.d[id];}),conf=0;
+  if(ids.length){
+    h+='<div class="card" style="padding:4px 14px">';
+    ids.forEach(function(id){
+      var a=P.d[id],cur=S.demo?null:bestIn(id,P.m),diff=cur&&(cur.kg!==a[0]||cur.n!==a[1]);
+      h+='<div class="irow"><div class="top"><span>'+esc(nameWith(names,id))+'</span><span class="val">'+marcaTxt(id,a[0],a[1])+"</span></div>";
+      if(diff){conf++;h+='<div class="by" style="margin-top:4px">En tu registro ya tenías otra marca para este mes. ¿Cuál querés guardar?</div><div class="choice"><label><input type="radio" name="ch_'+id+'" value="coach" checked>La del entrenador<br>'+marcaTxt(id,a[0],a[1])+'</label><label><input type="radio" name="ch_'+id+'" value="mine">La mía<br>'+marcaTxt(id,cur.kg,cur.n)+"</label></div>";}
+      h+="</div>";
+    });
+    h+="</div>";
+  }
+  if(P.o)h+='<div class="pnote"><b>Observaciones de '+esc(coach)+"</b>"+esc(P.o)+"</div>";
+  h+='<div class="row"><button class="btn ghost" id="iNo">Ahora no</button><button class="btn" id="iOk">Guardar en mi registro</button></div>';
+  sheet.innerHTML=h;sheetBg.classList.add("open");sheet.scrollTop=0;
+  document.getElementById("iNo").onclick=closeSheet;
+  document.getElementById("iOk").onclick=function(){
+    if(S.demo){var nm=S.names;S=blank();S.names=nm;}
+    ["pm2","sq2","remo"].forEach(function(id){if(!S.names[id]&&P.v[id])S.names[id]=P.v[id];});
+    ids.forEach(function(id){
+      var ch=sheet.querySelector('input[name="ch_'+id+'"]:checked');if(ch&&ch.value==="mine")return;
+      var a=P.d[id],cur=bestIn(id,P.m);
+      if(cur&&cur.kg===a[0]&&cur.n===a[1]&&cur.by)return;
+      S.logs=S.logs.filter(function(l){return !(l.ex===id&&monthKey(l.date)===P.m);});
+      var e={id:S.nextId++,ex:id,date:P.m+"-01",kg:a[0],n:a[1]};if(P.e)e.by=P.e;S.logs.push(e);
+    });
+    if(P.o){var old=noteOf(P.m);if(!old)S.notes[P.m]=P.o;else if(old.indexOf(P.o)<0)S.notes[P.m]=old+"\n"+(P.e||"Entrenador")+": "+P.o;}
+    if(!S.prof&&P.e)S.prof=P.e;
+    save();closeSheet();view="mes";render();toast(storageOK?"Guardadas tus marcas de "+monthFull(P.m):"No se pudo guardar en este navegador");
+  };
+}
+
+/* --- Entrenador: completar el mes de un paciente y mandarlo --- */
+function loadC(){if(C)return;try{var r=localStorage.getItem(CKEY);C=r?JSON.parse(r):null;}catch(e){C=null;}if(!C||typeof C!=="object")C={v:1,name:"",pats:{}};if(!C.pats)C.pats={};}
+function saveC(){try{localStorage.setItem(CKEY,JSON.stringify(C));}catch(e){}}
+function cRef(id,k){var P=C.pats[cf.p],hh=P&&P.hist||{};var ks=Object.keys(hh).filter(function(x){return x<k&&hh[x].d&&hh[x].d[id];}).sort();if(!ks.length)return null;var kk=ks[ks.length-1];return {k:kk,l:{kg:hh[kk].d[id][0],n:hh[kk].d[id][1]}};}
+function cRead(){
+  var vals={},bad=null,names={};
+  main.querySelectorAll(".mex").forEach(function(r){
+    var id=r.getAttribute("data-ex"),kv=r.querySelector('[data-f="kg"]').value.trim(),nv=r.querySelector('[data-f="n"]').value.trim(),vn=r.querySelector('[data-f="var"]');
+    if(vn)names[id]=vn.value.trim();
+    var kg=kv===""?null:parseFloat(kv.replace(",",".")),n=nv===""?null:parseInt(nv,10);
+    if((kg==null)!==(n==null)||(kg!=null&&(isNaN(kg)||kg<0))||(n!=null&&(isNaN(n)||n<1))){if(!bad)bad=nameWith(names,id);return;}
+    if(kg!=null)vals[id]=[Math.round(kg*10)/10,n];
+  });
+  var o=document.getElementById("cObs");
+  return {vals:vals,bad:bad,names:names,obs:o?o.value.trim().replace(/:$/,"").trim():""};
+}
+function cKeep(){var r=cRead();cf.vals=r.vals;cf.names=r.names;cf.obs=r.obs;var n=document.getElementById("cName");if(n){C.name=n.value.trim();saveC();}}
+function cLoadEntry(clearIfNone){
+  var P=C.pats[cf.p];
+  if(P&&P.names)cf.names=JSON.parse(JSON.stringify(P.names));else if(clearIfNone)cf.names={};
+  var e=P&&P.hist&&P.hist[cf.m];
+  if(e){cf.vals=JSON.parse(JSON.stringify(e.d||{}));cf.obs=e.o||"";}else if(clearIfNone){cf.vals={};cf.obs="";}
+}
+function renderCoach(){
+  loadC();if(!cf.m)cf.m=suggestedMonth();
+  var k=cf.m,prevK=prevMonth(k),pats=Object.keys(C.pats).sort(function(a,b){return a.localeCompare(b,"es");});
+  var h='<div class="hint">Al terminar cada mes, anotá la carga más alta que usó tu paciente en cada movimiento y cuántas repeticiones hizo con ella. Después tocá <b>Enviar por WhatsApp</b>: el paciente toca el link y las marcas quedan guardadas en su app. Los datos no pasan por ningún servidor: quedan solo en tu teléfono y en el del paciente.</div>';
+  h+='<div class="card"><label for="cName">Tu nombre (lo ve el paciente)</label><input id="cName" type="text" autocomplete="name" value="'+esc(C.name||"")+'" placeholder="Por ejemplo, Lucía Gómez" style="margin-bottom:10px">';
+  h+='<label for="cPat">Paciente</label><input id="cPat" type="text" list="cPats" value="'+esc(cf.p)+'" placeholder="Nombre y apellido" style="margin-bottom:10px"><datalist id="cPats">'+pats.map(function(p){return '<option value="'+esc(p)+'">';}).join("")+"</datalist>";
+  h+='<label for="cMes">Mes</label><select id="cMes">'+monthsBack(12).map(function(m){return '<option value="'+m+'"'+(m===k?" selected":"")+">"+monthFull(m)+"</option>";}).join("")+"</select>";
+  if(cf.p&&C.pats[cf.p]&&C.pats[cf.p].hist&&C.pats[cf.p].hist[k])h+='<p class="by" style="margin-top:8px">Ya le mandaste '+monthFull(k)+". Si corregís algo, volvé a enviarlo: el paciente reemplaza la marca anterior.</p>";
+  h+="</div>";
+  h+='<div class="card"><div class="cmphead"><span>Mes anterior<b>'+monthLabel(prevK)+'</b></span><span>Este mes<b>'+monthLabel(k)+"</b></span></div>";
+  PATTERNS.forEach(function(p){
+    h+='<div class="mgrp"><h4>'+p.name+"</h4>";
+    p.ex.forEach(function(id){
+      var cur=cf.vals[id],ref=cf.p?cRef(id,k):null,u=unit(id);
+      h+='<div class="mex" data-ex="'+id+'"><div class="mname">'+esc(nameWith(cf.names,id))+"</div>";
+      if(BASE_EX[id].variant)h+='<input type="text" data-f="var" value="'+esc(cf.names[id]||"")+'" placeholder="'+(id==="remo"?"Variante de remo (opcional)":id==="pm2"?"¿Cuál? Por ejemplo, peso muerto rumano":"¿Cuál? Por ejemplo, sentadilla búlgara")+'" aria-label="Variante de '+esc(nameWith(cf.names,id))+'" style="margin-bottom:6px">';
+      var prevHtml=ref?'<div class="prev">'+shortMark(ref.l,id)+(u==="m"?"":" rep")+(ref.k!==prevK?"<small>último: "+monthLabel(ref.k)+"</small>":"")+"</div>":'<div class="prev none">Sin registro</div>';
+      var dt=cur?deltaTxt(cur[0],cur[1],ref&&ref.l,id):{c:"",t:""};
+      h+='<div class="cmp">'+prevHtml+'<div><div class="mrow"><input type="number" inputmode="decimal" step="0.5" min="0" data-f="kg" value="'+(cur?cur[0]:"")+'" aria-label="Kilos en '+esc(nameWith(cf.names,id))+'"><span>kg ×</span><input type="number" inputmode="numeric" min="1" data-f="n" value="'+(cur?cur[1]:"")+'" aria-label="'+(u==="m"?"Metros":"Repeticiones")+" en "+esc(nameWith(cf.names,id))+'"><span>'+(u==="m"?"m":"rep")+'</span></div><div class="dl '+dt.c+'" aria-live="polite">'+dt.t+"</div></div></div></div>";
+    });
+    h+="</div>";
+  });
+  var chips=["Lesión","Dolor","Faltó a entrenar","Enfermedad","Viaje o vacaciones","Cambio de plan"];
+  h+='<div class="obs" style="margin-top:12px"><label for="cObs" style="font-size:16px;color:var(--ink);font-weight:700">Observaciones del mes</label><div class="muted" style="margin-bottom:8px">Lo que ayude a entender el mes: una lesión, faltas, un viaje o un cambio de plan.</div><div class="quick">'+chips.map(function(c){return '<button type="button" data-chip="'+c+'">'+c+"</button>";}).join("")+'</div><textarea id="cObs" rows="3">'+esc(cf.obs||"")+"</textarea></div></div>";
+  h+='<button class="btn" id="cSend" style="padding:16px;font-size:19px">Enviar por WhatsApp</button><button class="btn sec" id="cCopy">Copiar el link</button>';
+  if(pats.length){
+    h+='<div class="card"><h3>Tus pacientes</h3><div class="plist">'+pats.map(function(p){var hh=C.pats[p].hist||{},ks=Object.keys(hh).sort(),last=ks[ks.length-1];return '<div class="pitem"><button class="pick" data-pat="'+esc(p)+'"><b>'+esc(p)+'</b><span class="muted">'+(last?"Último enviado: "+monthFull(last):"Sin envíos")+'</span></button><button class="icon-btn" data-delpat="'+esc(p)+'">Borrar</button></div>';}).join("")+'</div><p class="muted" style="margin:8px 0 0">Esta lista queda solo en tu teléfono y sirve para comparar con el mes anterior.</p></div>';
+  }
+  h+='<footer><a href="./" style="color:var(--muted)">Salir del modo entrenador</a> · Mejor Sin Pastillas</footer>';
+  main.innerHTML=h;
+  document.getElementById("cName").onchange=function(e){C.name=e.target.value.trim();saveC();};
+  document.getElementById("cPat").onchange=function(e){cKeep();cf.p=e.target.value.trim();cLoadEntry(true);renderCoach();};
+  document.getElementById("cMes").onchange=function(e){cKeep();cf.m=e.target.value;cLoadEntry(false);renderCoach();};
+  main.querySelectorAll("[data-chip]").forEach(function(b){b.onclick=function(){var t=document.getElementById("cObs"),v=t.value.replace(/\s+$/,"");t.value=(v?v+(/[.;:]$/.test(v)?" ":". "):"")+b.getAttribute("data-chip")+": ";t.focus();};});
+  main.querySelectorAll(".mex").forEach(function(r){
+    var id=r.getAttribute("data-ex"),ref=cf.p?cRef(id,k):null,dl=r.querySelector(".dl");
+    r.querySelectorAll('[data-f="kg"],[data-f="n"]').forEach(function(inp){inp.oninput=function(){
+      var kv=r.querySelector('[data-f="kg"]').value.trim(),nv=r.querySelector('[data-f="n"]').value.trim();
+      var a=parseFloat(kv.replace(",",".")),b=parseInt(nv,10);
+      var d=(isNaN(a)||isNaN(b))?{c:"",t:""}:deltaTxt(a,b,ref&&ref.l,id);
+      dl.className="dl "+d.c;dl.textContent=d.t;};});
+  });
+  main.querySelectorAll("[data-pat]").forEach(function(b){b.onclick=function(){cKeep();cf.p=b.getAttribute("data-pat");cLoadEntry(true);renderCoach();main.scrollTop=0;};});
+  main.querySelectorAll("[data-delpat]").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-delpat");cKeep();confirmSheet("¿Borrar a "+p+" de tu lista? Solo se borra de tu teléfono; las marcas que ya le mandaste siguen en su app.","Borrar",function(){delete C.pats[p];saveC();if(cf.p===p){cf.p="";cf.vals={};cf.obs="";cf.names={};}renderCoach();});};});
+  function build(){
+    cKeep();
+    var r=cRead();
+    if(!C.name){toast("Escribí tu nombre para que el paciente sepa quién se las manda");return null;}
+    if(!cf.p){toast("Escribí el nombre del paciente");return null;}
+    if(r.bad){toast("Revisá "+r.bad+": completá los kilos y "+(r.bad.indexOf("granjero")>=0?"los metros":"las repeticiones"));return null;}
+    if(!Object.keys(r.vals).length&&!r.obs){toast("Completá al menos un ejercicio");return null;}
+    var v={};Object.keys(r.names).forEach(function(id){if(r.names[id])v[id]=r.names[id];});
+    var payload={t:1,m:k,e:C.name,p:cf.p,d:r.vals};if(Object.keys(v).length)payload.v=v;if(r.obs)payload.o=r.obs;
+    var P=C.pats[cf.p]||(C.pats[cf.p]={hist:{},names:{}});P.names=r.names;P.hist=P.hist||{};P.hist[k]={d:r.vals,o:r.obs,sent:today()};saveC();
+    var url=baseURL()+"#c="+b64e(JSON.stringify(payload));
+    var L=["Hola "+cf.p.split(" ")[0]+"! Te paso tus mejores marcas de fuerza de "+monthFull(k)+":",""];
+    allExIds().forEach(function(id){if(r.vals[id])L.push("• "+nameWith(r.names,id)+": "+marcaTxt(id,r.vals[id][0],r.vals[id][1]));});
+    if(r.obs)L.push("","Observaciones: "+r.obs);
+    L.push("","Tocá este link para guardarlas en tu app Mejor Sin Pastillas:",url,"","— "+C.name);
+    return {url:url,text:L.join("\n")};
+  }
+  document.getElementById("cSend").onclick=function(){var b=build();if(!b)return;location.href="https://wa.me/?text="+encodeURIComponent(b.text);};
+  document.getElementById("cCopy").onclick=function(){var b=build();if(!b)return;try{navigator.clipboard.writeText(b.text).then(function(){toast("Mensaje copiado: pegalo en el chat del paciente");},function(){toast("No se pudo copiar. Usá Enviar por WhatsApp.");});}catch(e){toast("No se pudo copiar. Usá Enviar por WhatsApp.");}};
+}
+
 main.addEventListener("click",function(e){
   var b=e.target.closest("[data-log]");if(b){openLog(b.getAttribute("data-log"));return;}
   var mo=e.target.closest("[data-month]");if(mo){openMonth(mo.getAttribute("data-month"));return;}
@@ -538,7 +728,8 @@ main.addEventListener("click",function(e){
   var d=e.target.closest("[data-del]");if(d){var lid=+d.getAttribute("data-del");confirmSheet("¿Borrar este registro?","Borrar",function(){S.logs=S.logs.filter(function(l){return l.id!==lid;});save();render();});}
 });
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");render();};});
-render();
+window.addEventListener("hashchange",route);
+route();
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{scope:"../"});}catch(e){}}
 })();
 </script>
