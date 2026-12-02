@@ -1,6 +1,6 @@
 /* Mejor sin pastillas · service worker. Al publicar una versión nueva, cambiar VERSION. Nunca toca los datos guardados (localStorage). */
-const VERSION = "msp-2026-12-02-3";
-const FILES = ["./", "./index.html", "./entrenamiento/", "./entrenamiento/index.html", "./fuerza/", "./fuerza/index.html", "./cardio/", "./cardio/index.html", "./planilla/", "./planilla/index.html", "./presion/", "./presion/index.html", "./examenes/", "./examenes/index.html", "./comidas/", "./comidas/index.html", "./alertas/", "./alertas/index.html", "./manifest.webmanifest",
+const VERSION = "msp-2026-12-02-4";
+const FILES = ["./", "./index.html", "./entrenamiento/", "./entrenamiento/index.html", "./fuerza/", "./fuerza/index.html", "./cardio/", "./cardio/index.html", "./planilla/", "./planilla/index.html", "./presion/", "./presion/index.html", "./examenes/", "./examenes/index.html", "./comidas/", "./comidas/index.html", "./alertas/", "./alertas/index.html", "./alertas/push.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -18,4 +18,21 @@ self.addEventListener("fetch", e => {
       return r;
     }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match("./")))
   );
+});
+
+/* Notificaciones push del servidor de alertas */
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Mejor Sin Pastillas", {
+    body: d.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: d.tag || "msp", data: { url: d.url || "./" }
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    for (const c of cs) { if ("navigate" in c) return c.focus().then(w => (w || c).navigate(url)).catch(() => self.clients.openWindow(url)); }
+    return self.clients.openWindow(url);
+  }));
 });

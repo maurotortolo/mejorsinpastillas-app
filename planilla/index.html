@@ -120,6 +120,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 8px}
 <div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="../alertas/push.js"></script>
 <script>
 (function(){
 "use strict";
@@ -188,7 +189,7 @@ var NKEY="msp_nombre";
 function getName(){try{return (localStorage.getItem(NKEY)||"").trim();}catch(e){return "";}}
 function setName(n){n=String(n||"").trim().slice(0,30);try{if(n)localStorage.setItem(NKEY,n);else localStorage.removeItem(NKEY);}catch(e){}return n;}
 var storageOK=true;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast("No se pudo guardar en este navegador");}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast("No se pudo guardar en este navegador");}if(window.MSPPush)MSPPush.reportarHecho();}
 
 function demo(){
   var x=blank();x.demo=true;x.lastAct={e1:"fuerza",e2:"caminata",e3:"ciclismo",m2:"diario",m3:"oracion",s1:"gases",s2:"cefalea"};
@@ -459,6 +460,7 @@ document.querySelectorAll("nav button").forEach(function(b){b.onclick=function()
 (function(){var hv=(location.hash||"").slice(1);if(hv==="semana"||hv==="evolucion"||hv==="mas")view=hv;})();
 render();
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{scope:"../"});}catch(e){}}
+if(window.MSPPush)MSPPush.alAbrir();
 })();
 </script>
 </body>

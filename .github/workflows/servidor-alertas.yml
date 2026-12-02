@@ -1,0 +1,81 @@
+# Publica el servidor de alertas (notificaciones push) en Cloudflare Workers.
+# Necesita el secreto del repositorio CLOUDFLARE_API_TOKEN (CLOUDFLARE_ACCOUNT_ID es opcional).
+name: Servidor de alertas
+on:
+  push:
+    branches: [main]
+    paths: ["servidor-alertas/**", ".github/workflows/servidor-alertas.yml"]
+  workflow_dispatch:
+concurrency: servidor-alertas
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    defaults:
+      run:
+        working-directory: servidor-alertas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Revisar secretos
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Falta el secreto CLOUDFLARE_API_TOKEN: el servidor de alertas todavía no se publica."; echo "SALTAR=1" >> $GITHUB_ENV; fi
+      - run: npm ci
+        if: env.SALTAR != '1'
+      - name: Cuenta y subdominio workers.dev
+        if: env.SALTAR != '1'
+        run: |
+          API=https://api.cloudflare.com/client/v4
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            CLOUDFLARE_ACCOUNT_ID=$(curl -s -H "$AUTH" "$API/accounts" | jq -r '.result[0].id // empty')
+            test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::El token no tiene acceso a ninguna cuenta de Cloudflare"; exit 1; }
+            echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> $GITHUB_ENV
+          fi
+          SUB=$(curl -s -H "$AUTH" "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then
+            for NOMBRE in mejorsinpastillas mejorsinpastillas-app msp-alertas-$RANDOM; do
+              R=$(curl -s -X PUT -H "$AUTH" -H "Content-Type: application/json" "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" -d "{\"subdomain\":\"$NOMBRE\"}")
+              if [ "$(echo "$R" | jq -r '.success')" = "true" ]; then SUB=$NOMBRE; break; fi
+            done
+          fi
+          echo "SUB=$SUB" >> $GITHUB_ENV
+      - name: Base de datos
+        if: env.SALTAR != '1'
+        run: |
+          ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="msp-alertas") | (.uuid // .id)')
+          if [ -z "$ID" ]; then
+            npx wrangler d1 create msp-alertas
+            ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="msp-alertas") | (.uuid // .id)')
+          fi
+          sed -i "s/__D1_ID__/$ID/" wrangler.toml
+          npx wrangler d1 execute msp-alertas --remote --file schema.sql
+      - name: Publicar
+        if: env.SALTAR != '1'
+        run: |
+          npx wrangler deploy
+          echo "### Servidor publicado en https://msp-alertas.$SUB.workers.dev" >> $GITHUB_STEP_SUMMARY
+          echo "URL del servidor: https://msp-alertas.$SUB.workers.dev"
+      - name: Conectar la app al servidor
+        if: env.SALTAR != '1'
+        working-directory: .
+        run: |
+          test -n "$SUB" || { echo "::error::No se pudo obtener el subdominio workers.dev"; exit 1; }
+          URL="https://msp-alertas.$SUB.workers.dev"
+          for i in $(seq 1 24); do curl -sf "$URL/clave" >/dev/null && break; sleep 10; done
+          curl -sf "$URL/clave" || { echo "::error::El servidor no responde en $URL"; exit 1; }
+          if ! grep -q "var SERVIDOR=\"$URL\";" alertas/push.js; then
+            sed -i "s#var SERVIDOR=\"[^\"]*\";#var SERVIDOR=\"$URL\";#" alertas/push.js
+            sed -i 's/const VERSION = "\([^"]*\)";/const VERSION = "\1-s";/' sw.js
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Conectar la app al servidor de alertas ($URL)"
+            git push
+          fi

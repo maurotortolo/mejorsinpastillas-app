@@ -92,6 +92,7 @@ table.res td b{color:var(--green)}
 </main>
 <footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>
 </div>
+<script src="alertas/push.js"></script>
 <script>
 /* Alertas: se muestran como tarjeta al abrir la app, una sola a la vez. Lee (sin modificar) los datos de La salud de mi día. */
 (function(){
@@ -117,7 +118,7 @@ function num(x,dec){var f=Math.pow(10,dec);return (Math.round(x*f)/f).toLocaleSt
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 var now=new Date(),hoy=ds(now),hhmm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
 function filled(d){var e=D[d];return !!e&&typeof e==="object"&&Object.keys(e).length>0;}
-function saveA(){try{localStorage.setItem(AK,JSON.stringify(A));}catch(e){}}
+function saveA(){try{var cur=ld(AK)||A;cur.vistos=A.vistos;localStorage.setItem(AK,JSON.stringify(cur));}catch(e){}}
 
 /* Racha de días seguidos con La salud de mi día completada (termina hoy o ayer) */
 function racha(){var d=filled(hoy)?hoy:addDays(hoy,-1),n=0;while(filled(d)&&n<4000){n++;d=addDays(d,-1);}return {n:n,inicio:addDays(d,1)};}
@@ -189,6 +190,7 @@ box.addEventListener("click",function(e){
 });
 })();
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
+if(window.MSPPush)MSPPush.alAbrir();
 </script>
 </body>
 </html>

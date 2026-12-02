@@ -1,0 +1,12 @@
+{
+  "name": "msp-alertas",
+  "private": true,
+  "type": "module",
+  "description": "Servidor de notificaciones push de la app Mejor Sin Pastillas (Cloudflare Worker).",
+  "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}

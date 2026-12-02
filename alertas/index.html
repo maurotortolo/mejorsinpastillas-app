@@ -46,6 +46,11 @@ main{padding:18px 16px 28px;display:flex;flex-direction:column;gap:12px}
 input[type=time]{height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700}
 .try{background:none;border:0;color:var(--navy);font-size:14px;text-decoration:underline;padding:0;align-self:flex-start}
 .note{color:var(--muted);font-size:14px;margin:6px 4px 0}
+.estado{border-radius:14px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:10px;background:#EFE9DC}
+.estado.ok{background:var(--mint)}
+@media (prefers-color-scheme: dark){.estado{background:#2B2820}.estado.ok{background:var(--mint)}}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--navy);color:var(--on);align-self:flex-start}
+.btn.ghost{background:none;color:var(--navy);border:1px solid var(--navy)}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion: reduce){.switch,.switch::after,.toast{transition:none}}
@@ -63,6 +68,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
 <footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="push.js"></script>
 <script>
 (function(){
 "use strict";
@@ -75,26 +81,51 @@ var ALERTAS=[
 function blank(){return {v:1,diario:{on:false,hora:"21:00"},logros:{on:false},resumen:{on:false},vistos:{}};}
 function load(){try{var x=JSON.parse(localStorage.getItem(AK)||"null");if(!x||typeof x!=="object")return blank();var b=blank();Object.keys(b).forEach(function(k){if(x[k]==null)x[k]=b[k];});if(!x.diario.hora)x.diario.hora="21:00";return x;}catch(e){return blank();}}
 var A=load();
-function save(){try{localStorage.setItem(AK,JSON.stringify(A));}catch(e){toast("No se pudo guardar en este navegador");}}
+function save(){try{var cur=JSON.parse(localStorage.getItem(AK)||"null");if(cur&&cur.push)A.push=cur.push;localStorage.setItem(AK,JSON.stringify(A));}catch(e){toast("No se pudo guardar en este navegador");}}
 var toastT;
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2200);}
+var PUSH=window.MSPPush||{soporte:function(){return "pronto";},activo:function(){return false;}};
+function algunaOn(){return A.diario.on||A.logros.on||A.resumen.on;}
+function estadoHTML(){
+  var s=PUSH.soporte();
+  if(s==="pronto")return "";
+  if(s==="instalar")return '<div class="estado"><div><b>Para recibir las alertas en el celular,</b> instalá la app: en Safari tocá Compartir y elegí <b>Agregar a pantalla de inicio</b>. Después abrila desde ese ícono y volvé a esta página.</div></div>';
+  if(s==="no")return '<div class="estado"><div>Este navegador no permite notificaciones. Las alertas igual aparecen en la pantalla de inicio de la app cuando la abrís.</div></div>';
+  if(s==="bloqueado")return '<div class="estado"><div><b>Las notificaciones están bloqueadas para esta app.</b> Activalas en los ajustes del teléfono (Ajustes › Notificaciones › Mejor Sin Pastillas) y volvé a esta página.</div></div>';
+  if(PUSH.activo()&&algunaOn())return '<div class="estado ok"><div><b>✓ Las alertas te llegan como notificación al celular.</b></div><button class="btn ghost" id="probar">Mandarme una de prueba</button></div>';
+  if(algunaOn())return '<div class="estado"><div>Tus alertas están activadas, pero todavía no diste permiso para recibir notificaciones.</div><button class="btn" id="permiso">Recibirlas en el celular</button></div>';
+  return '<div class="estado"><div>Cuando actives una alerta, el teléfono te va a pedir permiso para mandarte notificaciones. Tocá <b>Permitir</b>.</div></div>';
+}
+function activarPush(){
+  PUSH.activar().then(function(r){
+    render();
+    if(r==="ok")toast("Listo: te llegan al celular");
+    else if(r==="denegado")toast("Sin permiso: las verás al abrir la app");
+    else if(r==="error")toast("No se pudo conectar. Probá de nuevo más tarde");
+  });
+}
 function render(){
-  var h="";
+  var h=estadoHTML();
   ALERTAS.forEach(function(a){
     var on=!!A[a.id].on;
     h+='<div class="card"><div class="top"><div class="txt"><b id="t_'+a.id+'">'+a.t+'</b><span class="d">'+a.d+'</span></div><div class="sw"><button class="switch" role="switch" data-sw="'+a.id+'" aria-checked="'+on+'" aria-labelledby="t_'+a.id+'"></button><span class="state">'+(on?"Activada":"Apagada")+'</span></div></div>';
     if(a.id==="diario"&&on)h+='<div class="extra"><label for="hora">¿A qué hora?</label><input type="time" id="hora" value="'+A.diario.hora+'"></div>';
     h+='<button class="try" data-try="'+a.id+'">Ver cómo se ve</button></div>';
   });
-  h+='<p class="note">Las alertas aparecen en la pantalla de inicio cuando abrís la app, nunca más de una a la vez. Si tocás «Hoy no», no vuelve a aparecer ese día. Todo queda guardado solo en este teléfono.</p>';
+  h+='<p class="note">Las alertas te llegan como notificación al celular y también aparecen en la pantalla de inicio de la app. Nunca más de una a la vez. Tus registros de salud no salen de este teléfono: al servidor de alertas solo le llega la hora elegida y si ya completaste el día.</p>';
   document.getElementById("main").innerHTML=h;
   var hi=document.getElementById("hora");
-  if(hi)hi.onchange=function(){if(!hi.value)return;A.diario.hora=hi.value;save();toast("Te lo recordamos a las "+hi.value);};
+  if(hi)hi.onchange=function(){if(!hi.value)return;A.diario.hora=hi.value;save();if(PUSH.actualizar)PUSH.actualizar();toast("Te lo recordamos a las "+hi.value);};
 }
 document.getElementById("main").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
   var id=b.getAttribute("data-sw");
-  if(id){A[id].on=!A[id].on;save();render();toast(A[id].on?"Alerta activada":"Alerta apagada");return;}
+  if(id){A[id].on=!A[id].on;save();render();toast(A[id].on?"Alerta activada":"Alerta apagada");
+    if(A[id].on&&!PUSH.activo()&&PUSH.soporte()==="ok")activarPush();
+    else if(PUSH.actualizar)PUSH.actualizar().then(render);
+    return;}
+  if(b.id==="permiso"){activarPush();return;}
+  if(b.id==="probar"){b.disabled=true;PUSH.probar().then(function(ok){b.disabled=false;toast(ok?"Enviada: debería llegarte en unos segundos":"No se pudo enviar. Probá de nuevo más tarde");});return;}
   id=b.getAttribute("data-try");
   if(id){location.href="../?probar="+id;}
 });
