@@ -156,6 +156,9 @@ h2.sec-h{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(
 .trow{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
 .trow.t-pas{border-left-color:#C8553D}.trow.t-var{border-left-color:#E3B45A}
 .trow .mrow input[data-f=tp],.trow .mrow input[data-f=rec]{width:84px}
+i.opt{font-style:normal;color:var(--muted);font-size:13px}
+.cmp{font-size:14px;color:var(--good)}
+.cmp:empty,.pace:empty{display:none}
 .seg{flex-wrap:nowrap}.seg button{flex:1;min-height:40px;padding:6px 8px}
 #pTot{font-size:16px}
 </style>
@@ -236,6 +239,7 @@ function msTxt(min){if(min==null)return "";var s=Math.round(min*60);return Math.
 /* ses: [{id,date,disc,tr:[tramos],obs}]
    tramo continuo: {t:"cont",km,min,int} · variable: {t:"var",sub:"fartlek"|"progresivo",km,min,int}
    pasadas: {t:"pas",n,d (km de cada una),tp (min de cada una, promedio),int,rec (min),rt:"trote"|"pausa"}
+   Cualquier tramo puede tener fc: pulso promedio en latidos por minuto (opcional).
    wnotes: observaciones por semana. weeks (v2) y months (v1): formatos anteriores, se conservan. */
 function blank(){return {v:3,prof:"",ses:[],wnotes:{},weeks:{},months:{},notes:{},sessions:[],nextId:1,goal:{fecha:"",plazo:"",disc:"run",km:"",min:""},sport:{que:"",plazo:""},last:{disc:"cam"}};}
 function fromSessions(d){
@@ -298,12 +302,14 @@ function tcalc(t){
 }
 /* Resumen de una lista de sesiones (una sesión o una semana) de una disciplina. */
 function sum(list,d){
-  var r={n:list.length,km:0,min:0,pkm:0,pmin:0,mi:{baja:0,media:0,alta:0},cont:{km:0,min:0},pas:{km:0,min:0},vr:{km:0,min:0},longest:null};
+  var r={n:list.length,km:0,min:0,pkm:0,pmin:0,mi:{baja:0,media:0,alta:0},cont:{km:0,min:0},pas:{km:0,min:0},vr:{km:0,min:0},longest:null,fcw:0,fcm:0};
   list.forEach(function(s){var sk=0;(s.tr||[]).forEach(function(t){var c=tcalc(t);
     r.km+=c.km;r.min+=c.min;r.pkm+=c.pkm;r.pmin+=c.pmin;sk+=c.km;
     ["baja","media","alta"].forEach(function(i){r.mi[i]+=c.mi[i];});
-    var b=t.t==="pas"?r.pas:t.t==="var"?r.vr:r.cont;b.km+=c.pkm;b.min+=c.pmin;});
+    var b=t.t==="pas"?r.pas:t.t==="var"?r.vr:r.cont;b.km+=c.pkm;b.min+=c.pmin;
+    if(t.t==="cont"&&t.fc&&t.min){r.fcw+=t.fc*t.min;r.fcm+=t.min;}});
     if(sk&&(!r.longest||sk>r.longest.km))r.longest={km:sk,s:s};});
+  r.cfc=r.fcm?Math.round(r.fcw/r.fcm):null;
   r.pace=paceVal(d,r.pmin,r.pkm);r.cpace=paceVal(d,r.cont.min,r.cont.km);r.ppace=paceVal(d,r.pas.min,r.pas.km);
   var ti=r.mi.baja+r.mi.media+r.mi.alta;r.pct=ti?{baja:Math.round(r.mi.baja/ti*100),media:Math.round(r.mi.media/ti*100),alta:Math.round(r.mi.alta/ti*100)}:null;
   r.tipo=tipoSemana(list);
@@ -320,7 +326,8 @@ function tipoSemana(list){
     var km=sesKm(s),sig=(km?"k"+Math.round(km*2)/2:"m"+Math.round(sesMin(s)/5)*5)+Object.keys(ints)[0];sigs[sig]=1;}
   return Object.keys(sigs).length>1?"ond":"const";
 }
-function tramoTxt(t,d){
+function tramoTxt(t,d){var f=t.fc?" · "+t.fc+" lpm":"";return tramoTxt0(t,d)+f;}
+function tramoTxt0(t,d){
   if(t.t==="pas"){var x=(t.n||0)+" × "+(t.d?distTxt(d,t.d):msTxt(t.tp)+" min")+" pasadas";var p=[];
     if(t.d&&t.tp)p.push(msTxt(t.tp));if(t.rec)p.push("rec. "+msTxt(t.rec)+" "+(t.rt||"trote"));return x+(p.length?" ("+p.join(", ")+")":"");}
   var name=t.t==="var"?(t.sub==="progresivo"?"progresivo":"fartlek"):"continuo";
@@ -368,6 +375,7 @@ var WROWS=[
   ["Pasadas",function(r,d){return kmPart(d,r.pas);}],
   ["Variable",function(r,d){return kmPart(d,r.vr);}],
   ["Ritmo continuo",function(r,d){return paceTxt(d,r.cpace);}],
+  ["Pulso promedio en continuo",function(r){return r.cfc?r.cfc+" lpm":"—";}],
   ["Ritmo de pasadas",function(r,d){return paceTxt(d,r.ppace);}],
   ["Intensidad baja · media · alta (% del tiempo)",function(r){return pctTxt(r.pct);}],
   ["Sesión más larga",function(r,d){return r.longest?distTxt(d,r.longest.km):"—";}]
@@ -396,8 +404,7 @@ function renderSem(){
   var h=topNotices(),cur=weekOf(new Date());
   h+='<div class="wnav"><button class="nbtn" id="wPrev" aria-label="Semana anterior">‹</button><div><b>Semana del '+weekRange(wsel)+'</b><span class="muted">'+(wsel===cur?"Esta semana":wsel===addDays(cur,-7)?"Semana pasada":"")+'</span></div><button class="nbtn" id="wNext" aria-label="Semana siguiente"'+(wsel>=cur?" disabled":"")+'>›</button></div>';
   var list=sesOfWeek(wsel,null);
-  h+='<div class="row"><button class="btn" id="addEasy">+ Rodaje suave</button><button class="btn sec" id="addNew">+ Otra sesión</button></div>';
-  if(S.ses.length)h+='<button class="icon-btn" id="addRep" style="align-self:center">Repetir una sesión anterior</button>';
+  h+='<button class="btn" id="addNew" style="padding:16px;font-size:19px">+ Registrar una sesión</button>';
   if(list.length){
     h+='<div class="list">'+list.map(function(s){var km=sesKm(s),mn=sesMin(s);return '<button class="ses" data-ses="'+s.id+'"><span class="txt"><span class="name">'+dayTxt(s.date)+" · "+D(s.disc).name+'</span><span class="meta">'+esc(sesTxt(s))+'</span><span class="meta"><b>'+(km?distTxt(s.disc,km)+" en ":"")+Math.round(mn)+" min</b>"+(s.obs?" · "+esc(s.obs):"")+'</span></span><span class="chev">›</span></button>';}).join("")+"</div>";
     usedDiscs().forEach(function(x){var l=sesOfWeek(wsel,x.id);if(!l.length)return;var r=sum(l,x.id);
@@ -406,7 +413,7 @@ function renderSem(){
         "<div><b>"+paceTxt(x.id,r.pace,true)+"</b><span>Ritmo promedio"+(r.pace?" ("+paceUnit(x.id)+")":"")+"</span></div>"+
         (r.pas.km||r.vr.km?"<div><b>"+distTxt(x.id,r.cont.km||0)+"</b><span>Continuo"+(r.cpace?" · "+paceTxt(x.id,r.cpace,true):"")+"</span></div><div><b>"+distTxt(x.id,r.pas.km+r.vr.km)+"</b><span>Pasadas y variable"+(r.ppace?" · pasadas a "+paceTxt(x.id,r.ppace,true):"")+"</span></div>":"")+
         "</div>"+(r.pct?'<div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">Intensidad, en % del tiempo</div><div class="ibar"><i class="b" style="width:'+r.pct.baja+'%"></i><i class="m" style="width:'+r.pct.media+'%"></i><i class="a" style="width:'+r.pct.alta+'%"></i></div><div class="ileg"><span><i class="b"></i>Baja '+r.pct.baja+' %</span><span><i class="m"></i>Media '+r.pct.media+' %</span><span><i class="a"></i>Alta '+r.pct.alta+" %</span></div>"+(r.tipo==="ond"?'<p class="muted" style="margin:6px 0 0">Referencia 80/20: alrededor del 80 % del tiempo suave.</p>':"")+"</div>":"")+"</div>";});
-  } else h+='<div class="card"><p class="muted" style="margin:0">'+(hasSes()?"No hay sesiones cargadas en esta semana.":"Cargá cada sesión de cardio que hagas. Si fue un rodaje tranquilo, tocá <b>Rodaje suave</b>. Si tuvo partes distintas (por ejemplo, 5 km a ritmo constante y después pasadas), tocá <b>Otra sesión</b> y agregá un tramo por cada parte. La app arma el resumen de la semana y te dice si fue de carga constante u ondulante.")+"</p></div>";
+  } else h+='<div class="card"><p class="muted" style="margin:0">'+(hasSes()?"No hay sesiones cargadas en esta semana.":"Cargá cada sesión de cardio que hagas. Tocá <b>Registrar una sesión</b>. Si hiciste un solo tramo (por ejemplo, 5 km a ritmo constante), completá solo el tramo 1. Si además hiciste pasadas u otro tramo, completalo en el tramo 2 y agregá los que necesites. La app arma el resumen de la semana y te dice si fue de carga constante u ondulante.")+"</p></div>";
   h+='<div><label for="wObs">Observaciones de la semana (opcional)</label><input id="wObs" type="text" value="'+esc(S.wnotes[wsel]||"")+'" placeholder="Por ejemplo: viajé, me dolió la rodilla, semana de descarga"></div>';
   if(hasSes()){
     var d=curDiscSel(),ws=weeksOf(d).slice(-8);
@@ -426,9 +433,7 @@ function renderSem(){
   var sc=main.querySelector(".tscroll");if(sc)sc.scrollLeft=sc.scrollWidth;
   document.getElementById("wPrev").onclick=function(){wsel=addDays(wsel,-7);render();};
   document.getElementById("wNext").onclick=function(){if(wsel<cur){wsel=addDays(wsel,7);render();}};
-  document.getElementById("addEasy").onclick=function(){openSes(null,{disc:S.last.disc||"cam",tr:[{t:"cont",km:null,min:null,int:"baja"}]});};
   document.getElementById("addNew").onclick=function(){openSes(null,{disc:S.last.disc||"cam",tr:[{t:"cont",km:null,min:null,int:"baja"},{t:"pas",n:null,d:null,tp:null,int:"alta",rec:null,rt:"trote"}]});};
-  var ar=document.getElementById("addRep");if(ar)ar.onclick=openRepeat;
   document.getElementById("wObs").onchange=function(e){var v=e.target.value.trim();if(v)S.wnotes[wsel]=v;else delete S.wnotes[wsel];save();toast("Guardado");};
   var ds=document.getElementById("semDisc");if(ds)ds.onchange=function(e){disc=e.target.value;render();};
   var sd=document.getElementById("sendDoc");if(sd)sd.onclick=sendDoc;
@@ -440,13 +445,14 @@ var METRICS={
   ses:{name:"Sesiones",val:function(r){return r.n;},fmt:function(v){return num(v);}},
   ritmo:{name:"Ritmo promedio",val:function(r){return r.pace;},fmt:function(v,d){return paceTxt(d,v);},pace:true},
   rcont:{name:"Ritmo continuo",val:function(r){return r.cpace;},fmt:function(v,d){return paceTxt(d,v);},pace:true},
+  cfc:{name:"Pulso en continuo",val:function(r){return r.cfc;},fmt:function(v){return Math.round(v)+" lpm";},low:true},
   rpas:{name:"Ritmo de pasadas",val:function(r){return r.ppace;},fmt:function(v,d){return paceTxt(d,v);},pace:true},
   suave:{name:"Tiempo en intensidad baja",val:function(r){return r.pct?r.pct.baja:null;},fmt:function(v){return Math.round(v)+" %";}}
 };
 function chart(d,mkey){
   var M=METRICS[mkey],pts=weeksOf(d).slice(-12).map(function(k){var r=sum(sesOfWeek(k,d),d),v=M.val(r,d);return v==null?null:{k:k,v:v,t:r.tipo};}).filter(Boolean);
   if(pts.length<2)return '<p class="muted">El gráfico aparece cuando tengas este dato en al menos dos semanas.</p>';
-  var faster=M.pace&&D(d).pace!=="kmh"; /* en min/km, menos es mejor: se dibuja invertido para que subir sea mejorar */
+  var faster=(M.pace&&D(d).pace!=="kmh")||M.low; /* en min/km y en pulso, menos es mejor: se dibuja invertido para que subir sea mejorar */
   var W=320,H=190,pl=10,pr=10,pt=26,pb=38;
   var vals=pts.map(function(p){return p.v;}),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
   if(mx===mn){mx+=1;mn=Math.max(0,mn-1);}var padv=(mx-mn)*0.2;mn-=padv;mx+=padv;
@@ -462,7 +468,7 @@ function chart(d,mkey){
     if(few||i%2===(pts.length-1)%2)g+='<text x="'+x(i)+'" y="'+(H-20)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+weekLabel(p.k)+"</text>";
     g+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(ond?"var(--navy)":"var(--green)")+'">'+(ond?"O":"C")+"</text>";});
   return '<div class="chart"><svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(M.name)+' de cada semana"><path d="'+area+'" fill="var(--mint)" opacity=".7"/><polyline points="'+line+'" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round"/>'+g+"</svg></div>"+
-    '<p class="muted" style="margin:6px 0 0"><b style="color:var(--green)">C</b> semana de carga constante · <b style="color:var(--navy)">O</b> carga ondulante.'+(faster?" Ritmo en "+paceUnit(d)+": cuanto menos minutos, más rápido; por eso el gráfico sube cuando mejorás.":"")+(mkey==="rcont"?" El ritmo de tus tramos continuos es el mejor reflejo de tu base aeróbica.":"")+(mkey==="suave"?" En las semanas ondulantes, lo habitual es que alrededor del 80 % del tiempo sea suave (modelo 80/20).":"")+"</p>";
+    '<p class="muted" style="margin:6px 0 0"><b style="color:var(--green)">C</b> semana de carga constante · <b style="color:var(--navy)">O</b> carga ondulante.'+(M.low?" Pulso promedio de tus tramos continuos: si baja con el mismo ritmo, tu corazón trabaja de forma más eficiente. Por eso el gráfico sube cuando baja el pulso.":"")+(faster&&!M.low?" Ritmo en "+paceUnit(d)+": cuanto menos minutos, más rápido; por eso el gráfico sube cuando mejorás.":"")+(mkey==="rcont"?" El ritmo de tus tramos continuos es el mejor reflejo de tu base aeróbica.":"")+(mkey==="suave"?" En las semanas ondulantes, lo habitual es que alrededor del 80 % del tiempo sea suave (modelo 80/20).":"")+"</p>";
 }
 function renderEvo(){
   if(!hasSes()){main.innerHTML='<div class="card"><p class="muted" style="margin:0">Cuando cargues tus primeras sesiones, vas a ver acá tus gráficos.</p></div>'+oldMonths();return;}
@@ -472,6 +478,8 @@ function renderEvo(){
     if(a.km&&b.km)items.push(["Distancia semanal",distTxt(d,a.km),distTxt(d,b.km),b.km>a.km?"up":b.km<a.km?"down":"eq"]);
     items.push(["Minutos semanales",Math.round(a.min)+" min",Math.round(b.min)+" min",b.min>a.min?"up":b.min<a.min?"down":"eq"]);
     if(a.cpace&&b.cpace)items.push(["Ritmo continuo",paceTxt(d,a.cpace),paceTxt(d,b.cpace),a.cpace===b.cpace?"eq":better(d,b.cpace,a.cpace)?"up":"down"]);
+    var fa=null,fb=null;ws.forEach(function(k){var c=sum(sesOfWeek(k,d),d).cfc;if(c){if(fa==null)fa=c;fb=c;}});
+    if(fa&&fb)items.push(["Pulso en continuo",fa+" lpm",fb+" lpm",fb<fa?"up":fb>fa?"down":"eq"]);
     var nc=0,no=0;ws.forEach(function(k){if(sum(sesOfWeek(k,d),d).tipo==="ond")no++;else nc++;});
     h+='<div class="card"><h3>Resumen</h3><p class="muted" style="margin:0 0 6px">Semana del '+weekLabel(ws[0])+" → semana del "+weekLabel(ws[ws.length-1])+"</p>"+items.map(function(it){return '<div class="sum"><b>'+it[0]+'</b><span class="delta '+it[3]+'">'+esc(it[1])+" → "+esc(it[2])+"</span></div>";}).join("")+
       '<div class="sum"><b>Tipos de semana</b><span class="delta eq">'+nc+" constante"+(nc===1?"":"s")+" · "+no+" ondulante"+(no===1?"":"s")+"</span></div></div>";
@@ -562,6 +570,15 @@ function defaultDate(){var t=today();if(weekOf(t)===wsel)return t;return addDays
 /* Borrador de la sesión mientras la hoja está abierta. */
 var F=null;
 function copyTr(t){var o={};Object.keys(t).forEach(function(k){o[k]=t[k];});return o;}
+/* Busca el tramo continuo más antiguo con pulso, distancia parecida (±20 %) y ritmo parecido (±3 %). */
+function compara(t,d){
+  if(!t.fc||!t.km||!t.min)return "";var p=paceVal(d,t.min,t.km),best=null;
+  S.ses.forEach(function(s){if(s.disc!==d||s.id===F.id||s.date>=F.date)return;(s.tr||[]).forEach(function(o){
+    if(o.t!=="cont"||!o.fc||!o.km||!o.min)return;var q=paceVal(d,o.min,o.km);
+    if(Math.abs(o.km-t.km)/t.km<=0.2&&Math.abs(q-p)/p<=0.03&&(!best||s.date<best.date))best={date:s.date,o:o,q:q};});});
+  if(!best)return "";var df=t.fc-best.o.fc;
+  return "El "+dayTxt(best.date)+" hiciste "+distTxt(d,best.o.km)+" a "+paceTxt(d,best.q)+" con "+best.o.fc+" lpm. Hoy, "+(df<0?(-df)+" latidos menos. ¡Tu corazón trabaja más eficiente!":df>0?df+" latidos más.":"el mismo pulso.");
+}
 function openSes(id,tpl){
   var s=id!=null?S.ses.filter(function(x){return x.id===id;})[0]:null;
   if(s)F={id:s.id,date:s.date,disc:s.disc,tr:s.tr.map(copyTr),obs:s.obs||""};
@@ -573,6 +590,7 @@ function readSes(){
   var dt=document.getElementById("sDate");if(!dt)return;
   if(dt.value)F.date=dt.value;F.obs=document.getElementById("sObs").value;
   sheet.querySelectorAll(".trow").forEach(function(r){var t=F.tr[+r.getAttribute("data-i")],q=function(f){var el=r.querySelector('[data-f="'+f+'"]');return el?el.value:null;};
+    var fc=parseNum(q("fc"));t.fc=fc&&fc>=30&&fc<=240?Math.round(fc):null;
     if(t.t==="pas"){var n=parseNum(q("n"));t.n=n&&n>0?Math.round(n):null;var m=parseNum(q("d"));t.d=m&&m>0?m/1000:null;t.tp=parseMS(q("tp"));t.rec=parseMS(q("rec"));}
     else{t.km=toKm(q("km"));var mn=parseNum(q("min"));t.min=mn&&mn>0?mn:null;}});
 }
@@ -590,7 +608,8 @@ function trowHtml(t,i,d){
     h+='<div class="mrow"><input data-f="km" type="number" inputmode="decimal" step="0.1" min="0" value="'+distIn(d,t.km)+'" aria-label="Distancia del tramo en '+u+'"><span>'+u+' en</span><input data-f="min" type="number" inputmode="numeric" min="1" value="'+(t.min?Math.round(t.min*10)/10:"")+'" aria-label="Minutos del tramo"><span>minutos</span></div>';
     h+='<p class="lbl" style="margin:0">'+(t.t==="var"?"Intensidad que más predominó":"Intensidad")+"</p>"+btnGroup("Intensidad",INTS,t.int,'data-ti="'+i+'"');
   }
-  return h+'<div class="muted pace" data-p="'+i+'"></div></div>';
+  h+='<div class="mrow"><span>Pulso promedio <i class="opt">(opcional)</i></span><input data-f="fc" type="number" inputmode="numeric" min="40" max="230" value="'+(t.fc||"")+'" aria-label="Pulso promedio del tramo, opcional"><span>lpm</span></div>';
+  return h+'<div class="muted pace" data-p="'+i+'"></div><div class="muted cmp" data-c="'+i+'"></div></div>';
 }
 function drawSes(first){
   var d=F.disc;
@@ -610,7 +629,8 @@ function drawSes(first){
     F.tr.forEach(function(t,i){var c=tcalc(t),p=paceVal(d,c.pmin,c.pkm),el=sheet.querySelector('[data-p="'+i+'"]'),txt="";
       if(t.t==="pas"){if(p)txt="Ritmo de las pasadas: "+paceTxt(d,p);if(c.min)txt+=(txt?" · ":"")+"Tramo: "+(c.km?distTxt(d,c.km)+" en ":"")+Math.round(c.min)+" min";}
       else if(p)txt="Ritmo: "+paceTxt(d,p);
-      el.textContent=txt;});
+      el.textContent=txt;
+      var ce=sheet.querySelector('[data-c="'+i+'"]');ce.textContent=t.t==="cont"?compara(t,d):"";});
     var r=sum([{tr:F.tr}],d);
     document.getElementById("pTot").textContent=r.min?"Total de la sesión: "+(r.km?distTxt(d,r.km)+" en ":"")+Math.round(r.min)+" min":"";
   }
@@ -634,7 +654,8 @@ function drawSes(first){
     for(var i=0;i<tr.length;i++){var t=tr[i];
       if(t.t==="pas"){if(!t.n){toast("Completá cuántas pasadas hiciste");return;}if(!t.tp){toast("Completá el tiempo promedio de cada pasada");return;}}
       else if(!t.min){toast("Completá los minutos de cada tramo");return;}}
-    var clean=tr.map(function(t){var o={t:t.t,int:t.int||"baja"};
+    if(tr.some(function(t){var el=sheet.querySelector('.trow[data-i="'+F.tr.indexOf(t)+'"] [data-f=fc]');return el&&el.value&&!t.fc;})){toast("Revisá el pulso: va en latidos por minuto, entre 30 y 240");return;}
+    var clean=tr.map(function(t){var o={t:t.t,int:t.int||"baja"};if(t.fc)o.fc=t.fc;
       if(t.t==="pas"){o.n=t.n;o.d=t.d?Math.round(t.d*1000)/1000:null;o.tp=Math.round(t.tp*600)/600;o.rec=t.rec?Math.round(t.rec*600)/600:null;o.rt=t.rt||"trote";}
       else{o.km=t.km?Math.round(t.km*1000)/1000:null;o.min=Math.round(t.min*10)/10;if(t.t==="var")o.sub=t.sub||"fartlek";}
       return o;});
@@ -643,15 +664,6 @@ function drawSes(first){
     S.last={disc:F.disc};disc=F.disc;wsel=weekOf(F.date);save();closeSheet();view="sem";render();
     toast(storageOK?"Guardado: "+dayTxt(F.date):"No se pudo guardar en este navegador");
   };
-}
-function openRepeat(){
-  var seen={},opts=[];
-  S.ses.slice().sort(function(a,b){return a.date<b.date?1:-1;}).forEach(function(s){var k=s.disc+"|"+sesTxt(s);if(seen[k]||opts.length>=8)return;seen[k]=1;opts.push(s);});
-  var h='<h3 id="sheetTitle">Repetir una sesión</h3><p class="muted" style="margin:0">Elegí una sesión anterior. Se copia para el día que elijas y la podés ajustar antes de guardar.</p><div class="list">'+
-    opts.map(function(s){return '<button class="ses" data-rep="'+s.id+'"><span class="txt"><span class="name">'+D(s.disc).name+'</span><span class="meta">'+esc(sesTxt(s))+'</span><span class="meta">Última vez: '+dayTxt(s.date)+'</span></span><span class="chev">›</span></button>';}).join("")+'</div><button class="btn ghost" id="rCancel">Cancelar</button>';
-  sheet.innerHTML=h;sheetBg.classList.add("open");sheet.scrollTop=0;
-  document.getElementById("rCancel").onclick=closeSheet;
-  sheet.querySelectorAll("[data-rep]").forEach(function(b){b.onclick=function(){var s=S.ses.filter(function(x){return x.id===+b.getAttribute("data-rep");})[0];openSes(null,{disc:s.disc,tr:s.tr});};});
 }
 function confirmSheet(msg,label,ok){
   sheet.innerHTML='<h3 id="sheetTitle">'+esc(label)+'</h3><p style="margin:0">'+esc(msg)+'</p><div class="row"><button class="btn ghost" id="cfNo">Cancelar</button><button class="btn" id="cfYes">'+esc(label)+"</button></div>";
