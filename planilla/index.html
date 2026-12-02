@@ -455,6 +455,8 @@ function render(){
   main.scrollTop=0;
 }
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");if(view==="semana")curWeek=monday(curDay);render();};});
+/* Abrir directo en una pestaña desde un enlace (por ejemplo, planilla/#evolucion desde el resumen semanal) */
+(function(){var hv=(location.hash||"").slice(1);if(hv==="semana"||hv==="evolucion"||hv==="mas")view=hv;})();
 render();
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{scope:"../"});}catch(e){}}
 })();

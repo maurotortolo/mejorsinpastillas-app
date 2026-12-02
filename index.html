@@ -37,6 +37,22 @@ a.tool:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--line);color:var(--muted);margin-left:6px;vertical-align:2px}
 .note{color:var(--muted);font-size:14px;margin:6px 4px 0}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
+/* Tarjeta de alerta (arriba de las herramientas) */
+.alerta{background:var(--mint);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.alerta h2{margin:0;font-size:20px;color:var(--ink)}
+.alerta p{margin:0;font-size:15px}
+.alerta .btns{display:flex;gap:10px;flex-wrap:wrap}
+.alerta .btns>*{flex:1}
+.abtn{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:700;background:var(--navy);color:#fff;text-align:center;text-decoration:none;cursor:pointer}
+@media (prefers-color-scheme: dark){.abtn{color:#11131C}}
+.abtn.ghost{background:none;color:var(--navy);border:1px solid var(--navy)}
+table.res{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;background:var(--card);border-radius:12px;overflow:hidden}
+table.res th,table.res td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.res th:first-child,table.res td:first-child{text-align:left}
+table.res thead th{font-size:12px;color:var(--muted);font-weight:700}
+table.res td b{color:var(--green)}
+.mejor{font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px;background:var(--green);color:#fff;margin-left:4px;vertical-align:1px}
+@media (prefers-color-scheme: dark){.mejor{color:#11131C}}
 </style>
 </head>
 <body>
@@ -47,6 +63,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
   <p>Las herramientas del cuaderno, en tu teléfono.</p>
 </header>
 <main>
+  <div id="alertas" hidden></div>
   <a class="tool" href="planilla/">
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M9 13l2 2 4-4"/></svg></span>
     <span><b>La salud de mi día</b><span class="d">Al terminar el día, anotá tus hábitos. Mirá tu semana y tu evolución en gráficos.</span></span>
@@ -67,11 +84,110 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.5v.5"/></svg></span>
     <span><b>Mini exámenes</b><span class="d">Doce exámenes cortos para repasar lo aprendido en el libro.</span></span>
   </a>
+  <a class="tool" href="alertas/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
+    <span><b>Configurar alertas</b><span class="d" id="alertasDesc">Recordatorios y avisos simples para sostener tus nuevos hábitos. Elegí cuáles activar.</span></span>
+  </a>
   <p class="note">Tus registros se guardan solo en este teléfono, no se envían a ningún lado. Esta app no reemplaza la indicación de tu médico.</p>
 </main>
 <footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>
 </div>
 <script>
+/* Alertas: se muestran como tarjeta al abrir la app, una sola a la vez. Lee (sin modificar) los datos de La salud de mi día. */
+(function(){
+"use strict";
+var AK="msp_alertas_v1";
+function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}}
+var A=ld(AK);
+var probar=(location.search.match(/[?&]probar=(\w+)/)||[])[1]||"";
+var nOn=A?["diario","logros","resumen"].filter(function(k){return A[k]&&A[k].on;}).length:0;
+if(nOn){var ad=document.getElementById("alertasDesc");if(ad)ad.textContent=(nOn===1?"Tenés 1 alerta activada.":"Tenés "+nOn+" alertas activadas.")+" Tocá para cambiarlas.";}
+if(!A&&!probar)return;
+if(!A)A={diario:{},logros:{},resumen:{},vistos:{}};
+if(!A.vistos)A.vistos={};
+var P=ld("msp_planilla_v1");var D=(P&&!P.demo&&P.d)||{};
+var nombre="";try{nombre=(localStorage.getItem("msp_nombre")||"").trim();}catch(e){}
+function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function addDays(s,n){var d=pd(s);d.setDate(d.getDate()+n);return ds(d);}
+function monday(s){var d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ds(d);}
+var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function shortDate(s){var d=pd(s);return d.getDate()+" "+MESES[d.getMonth()];}
+function num(x,dec){var f=Math.pow(10,dec);return (Math.round(x*f)/f).toLocaleString("es-AR");}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var now=new Date(),hoy=ds(now),hhmm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+function filled(d){var e=D[d];return !!e&&typeof e==="object"&&Object.keys(e).length>0;}
+function saveA(){try{localStorage.setItem(AK,JSON.stringify(A));}catch(e){}}
+
+/* Racha de días seguidos con La salud de mi día completada (termina hoy o ayer) */
+function racha(){var d=filled(hoy)?hoy:addDays(hoy,-1),n=0;while(filled(d)&&n<4000){n++;d=addDays(d,-1);}return {n:n,inicio:addDays(d,1)};}
+var HITOS=[3,7,14,21,30];
+function hito(n){var h=0;HITOS.forEach(function(x){if(n>=x)h=x;});if(n>=60)h=Math.floor(n/30)*30;return h;}
+
+/* Resumen de una semana (lunes a domingo) */
+function tmin(t){if(!t)return null;var p=t.split(":");var m=(+p[0])*60+(+p[1]);if(m<12*60)m+=1440;return m;}
+function mstr(m){m=Math.round(m)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
+var MET=[
+  {id:"reg",l:"Días con registro",f:function(v){return v+" de 7";}},
+  {id:"ent",l:"Días de entrenamiento",f:function(v){return v+(v===1?" día":" días");}},
+  {id:"pasos",l:"Pasos por día",f:function(v){return num(v/1000,1)+" mil";}},
+  {id:"qc",l:"Qué comer",f:function(v){return Math.round(v)+" %";}},
+  {id:"med",l:"Meditación",f:function(v){return num(v,0)+" min";}},
+  {id:"sue",l:"Calidad del sueño",f:function(v){return num(v,1)+" / 10";}},
+  {id:"acos",l:"Hora de acostarte",f:mstr,menor:true},
+  {id:"sol",l:"Sol",f:function(v){return num(v,0)+" min";}}
+];
+function semana(m){
+  var r={reg:0,ent:0},xs={};
+  for(var i=0;i<7;i++){var d=addDays(m,i),e=D[d];if(!filled(d))continue;r.reg++;
+    if(e.e1===true||e.e2===true||e.e3===true)r.ent++;
+    ["pasos","qc","med","sue","sol","acos"].forEach(function(k){var v=e[k];if(v==null||v==="")return;if(k==="acos")v=tmin(v);if(!xs[k])xs[k]=[];xs[k].push(v);});}
+  Object.keys(xs).forEach(function(k){r[k]=xs[k].reduce(function(a,b){return a+b;},0)/xs[k].length;});
+  return r;
+}
+
+function card(titulo,cuerpo,botones){return '<div class="alerta" role="status"><h2>'+titulo+"</h2>"+cuerpo+'<div class="btns">'+botones+"</div></div>";}
+var hola=nombre?", "+esc(nombre):"";
+var cand=[];
+
+/* 1. Recordatorio diario */
+if(probar==="diario"||(A.diario&&A.diario.on&&hhmm>=(A.diario.hora||"21:00")&&!filled(hoy)&&A.vistos.diario!==hoy))
+  cand.push({k:"diario",v:hoy,html:card("¿Cómo estuvo tu día"+hola+"?","<p>Todavía no completaste La salud de mi día de hoy. Te lleva un par de minutos.</p>",'<a class="abtn" href="planilla/">Completarlo ahora</a><button class="abtn ghost" data-cerrar>Hoy no</button>')});
+
+/* 2. Celebración de logros */
+var R=racha(),H=hito(R.n);
+if(probar==="logros"&&!H){R={n:3,inicio:addDays(hoy,-2)};H=3;}
+var clave=R.inicio+"|"+H;
+if(H&&(probar==="logros"||(A.logros&&A.logros.on&&A.vistos.logros!==clave))){
+  var msg=H===3?"Completaste La salud de mi día 3 días seguidos. Así empieza un hábito: un día a la vez.":H<30?"Ya llevás "+H+" días seguidos completando La salud de mi día. La constancia es lo que hace que un hábito se quede.":"¡"+H+" días seguidos! Anotar tu día ya es parte de tu rutina.";
+  cand.push({k:"logros",v:clave,html:card("¡Felicitaciones"+hola+"! 🎉","<p>"+msg+"</p>",'<button class="abtn" data-cerrar>¡Gracias!</button>')});
+}
+
+/* 3. Resumen semanal: domingo desde las 18 y todo el lunes */
+var dow=(now.getDay()+6)%7,semM=null;
+if(dow===6&&hhmm>="18:00")semM=monday(hoy);else if(dow===0)semM=addDays(monday(hoy),-7);
+if(probar==="resumen"&&!semM)semM=addDays(monday(hoy),-7);
+if(semM&&(probar==="resumen"||(A.resumen&&A.resumen.on&&A.vistos.resumen!==semM))){
+  var a=semana(semM),b=semana(addDays(semM,-7)),filas="";
+  if(a.reg||probar==="resumen"){
+    MET.forEach(function(m){if(a[m.id]==null||(m.id!=="reg"&&m.id!=="ent"&&a[m.id]==null))return;if(m.id==="ent"&&!a.reg)return;
+      var pb=b.reg?b[m.id]:null,mej=pb!=null&&(m.menor?a[m.id]<pb-5:a[m.id]>pb+(m.id==="pasos"?200:0.05));
+      filas+="<tr><td>"+m.l+"</td><td><b>"+m.f(a[m.id])+"</b>"+(mej?'<span class="mejor">mejor</span>':"")+"</td><td>"+(pb!=null?m.f(pb):"—")+"</td></tr>";});
+    var cuerpo=a.reg?'<p>Semana del '+shortDate(semM)+" al "+shortDate(addDays(semM,6))+'.</p><table class="res"><thead><tr><th></th><th>Esta semana</th><th>Anterior</th></tr></thead><tbody>'+filas+"</tbody></table>":"<p>Cuando completes La salud de mi día durante la semana, acá vas a ver tu resumen comparado con la semana anterior.</p>";
+    cand.push({k:"resumen",v:semM,html:card("Tu semana"+hola,cuerpo,'<a class="abtn" href="planilla/#evolucion">Ver mi evolución</a><button class="abtn ghost" data-cerrar>Listo</button>')});
+  }
+}
+
+/* Una sola alerta a la vez: la que pide una acción primero */
+var c=probar?cand.filter(function(x){return x.k===probar;})[0]:cand[0];
+if(!c)return;
+var box=document.getElementById("alertas");box.innerHTML=c.html;box.hidden=false;
+box.addEventListener("click",function(e){
+  if(!e.target.closest("[data-cerrar]"))return;
+  if(!probar){A.vistos[c.k]=c.v;saveA();}
+  box.hidden=true;box.innerHTML="";
+});
+})();
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
 </script>
 </body>
