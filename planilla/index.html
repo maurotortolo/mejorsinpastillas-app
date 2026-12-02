@@ -99,6 +99,7 @@ table.week td.ok{color:var(--green);font-weight:700}
 .toast.show{opacity:1}
 @media (prefers-reduced-motion: reduce){.toast{transition:none}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 8px}
+.calc{font-size:24px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
 .sr{position:absolute;left:-9999px}
 </style>
 </head>
@@ -144,6 +145,7 @@ var PILARES=[
    {id:"apag",label:"Apagado de pantallas",hint:"Hora · la noche anterior",t:"time",late:true},
    {id:"acos",label:"Me acosté",hint:"Hora · la noche anterior",t:"time",late:true},
    {id:"lev",label:"Me levanté",hint:"Hora · esta mañana",t:"time"},
+   {id:"dur",label:"Tiempo de sueño",hint:"Se calcula solo: desde que te acostaste hasta que te levantaste",t:"calc"},
    {id:"sue",label:"Calidad del sueño",hint:"De la última noche · 1 a 10",t:"scale"},
    {id:"sol",label:"Exposición al sol",hint:"Minutos",t:"num",step:5,unit:"min"}]},
  {id:"sin",name:"Síntomas específicos",intro:"<b>No es para todas las personas.</b> Completalo solo si estás siguiendo algún síntoma con tu médico o querés ver si mejora con tus hábitos. Si no es tu caso, salteá esta parte.<br><br>Elegí hasta cuatro síntomas y puntuá cada día cuánto te molestaron: 1 es casi nada y 10, la máxima intensidad.",rows:[
@@ -178,6 +180,9 @@ function shortDate(s){var d=pd(s);return d.getDate()+" "+MESES[d.getMonth()];}
 function num(x,dec){var f=Math.pow(10,dec==null?1:dec);return (Math.round(x*f)/f).toString().replace(".",",");}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function tmin(t,late){if(!t)return null;var p=t.split(":");var m=(+p[0])*60+(+p[1]);if(late&&m<12*60)m+=1440;return m;}
+/* Tiempo de sueño: se calcula con "Me acosté" (noche anterior) y "Me levanté"; no se guarda, así no cambia el formato de los datos */
+function sleepMin(e){var a=tmin(e.acos,true),l=tmin(e.lev);if(a==null||l==null)return null;var m=l+1440-a;if(m>1440)m-=1440;return m>0?m:null;}
+function dstr(m,short){m=Math.round(m);var h=Math.floor(m/60),mm=m%60;if(short)return h+"h"+String(mm).padStart(2,"0");return h+" h"+(mm?" "+mm+" min":"");}
 function mstr(m){m=Math.round(m)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
 
 function blank(){return {v:1,d:{},w:{},names:{},lastAct:{},lastTxt:{}};}
@@ -204,7 +209,7 @@ function demo(){
     e.pasos=Math.round((5000+k*3000+rnd()*3000)/500)*500;
     e.med=rnd()<0.4+k*0.4?(10+Math.round(rnd()*2)*5):0; if(rnd()<0.5){e.m2=true;e.m2a="diario";} if(rnd()<0.25+k*0.2){e.m3=true;e.m3a=i%7===3?"reiki":"oracion";}
     e.apag=(rnd()<0.5?"22:":"23:")+(rnd()<0.5?"00":"30");
-    e.acos=(rnd()<0.6?"23:":"00:")+(rnd()<0.5?"00":"30"); e.lev=(rnd()<0.5?"07:":"07:")+(rnd()<0.5?"00":"30");
+    e.acos=(rnd()<0.6?(k<0.5?"00:":"23:"):(k<0.5?"23:":"22:"))+(rnd()<0.5?"00":"30"); e.lev=(rnd()<0.5?"07:":"07:")+(rnd()<0.5?"00":"30");
     e.sue=Math.min(10,Math.round(5+k*2+rnd()*2)); e.sol=Math.round((10+k*15+rnd()*10)/5)*5;
     e.s1=Math.max(1,Math.round(8-k*4+rnd()*2-1));e.s1a="gases"; if(rnd()<0.6){e.s2=Math.max(1,Math.round(6-k*3+rnd()*2-1));e.s2a="cefalea";}
     x.d[day]=e;
@@ -220,6 +225,7 @@ function dayAct(d,id){var e=dayQ(d);return e[id+"a"]||null;}
 function week(m){if(!S.w[m])S.w[m]={};return S.w[m];}
 function weekQ(m){return S.w[m]||{};}
 function dayQ(d){return S.d[d]||{};}
+function dv(d,id){return id==="dur"?sleepMin(dayQ(d)):dayQ(d)[id];}
 function setVal(d,id,v){if(S.demo){S=blank();}if(!S.d[d])S.d[d]={};if(v===null||v===undefined||v===""||v===false)delete S.d[d][id];else S.d[d][id]=v;save();}
 
 var view="hoy", curDay=today(), curWeek=monday(today()), evoRow="tot";
@@ -243,6 +249,7 @@ function notices(){
 function control(r,d){
   var v=dayQ(d)[r.id], h="";
   if(r.t==="check")return "";
+  if(r.t==="calc"){var sm=sleepMin(dayQ(d));return '<div id="dur_out" aria-live="polite">'+durHTML(sm)+"</div>";}
   if(r.t==="pct"){h='<div class="seg pct" role="group" aria-label="'+esc(r.label)+'">'+[0,10,20,30,40,50,60,70,80,90,100].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+' %</button>';}).join("")+"</div>";}
   else if(r.t==="sat"){h='<div class="seg" role="group" aria-label="Saciedad">'+[["=","= Justo"],["+","+ De más"],["-","− De menos"]].map(function(o){return '<button data-set="'+r.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";}
   else if(r.t==="scale"){h='<div class="seg scale" role="group" aria-label="'+esc(r.label)+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+"</button>";}).join("")+"</div>";}
@@ -251,6 +258,7 @@ function control(r,d){
   if(v!=null&&v!=="")h+='<button class="clear" data-clear="'+r.id+'">Borrar</button>';
   return h;
 }
+function durHTML(sm){return sm==null?'<span class="muted">Anotá a qué hora te acostaste y a qué hora te levantaste, y acá vas a ver cuánto dormiste.</span>':'<span class="calc">'+dstr(sm)+"</span>";}
 function actControl(r,d){
   var cur=dayAct(d,r.id)||(S.lastAct&&S.lastAct[r.id])||"";
   var txt=(dayQ(d)[r.id+"t"])||(S.lastTxt&&S.lastTxt[r.id])||"";
@@ -297,6 +305,7 @@ function rowSummary(r,vals){
   var xs=vals.filter(function(v){return v!=null&&v!=="";});
   if(r.t==="check"){var n=vals.filter(function(v){return v===true;}).length;return {txt:n+"/7",val:n};}
   if(!xs.length)return {txt:"",val:null};
+  if(r.t==="calc"){var am=xs.reduce(function(s,x){return s+x;},0)/xs.length;return {txt:dstr(am,true),val:am};}
   if(r.t==="time"){var ms=xs.map(function(t){return tmin(t,r.late);});var a=ms.reduce(function(s,x){return s+x;},0)/ms.length;return {txt:mstr(a),val:a};}
   if(r.t==="sat"){var eq=xs.filter(function(v){return v==="=";}).length;return {txt:eq+"/"+xs.length+" =",val:eq/xs.length};}
   var avg=xs.reduce(function(s,x){return s+x;},0)/xs.length;
@@ -309,6 +318,7 @@ function cellTxt(r,v,d){
   if(v==null||v==="")return "";
   if(r.t==="check")return v?"✓":"";
   if(r.t==="pct")return v+"%";
+  if(r.t==="calc")return dstr(v,true);
   if(r.t==="sat")return v==="-"?"−":v;
   if(r.id==="pasos")return num(v/1000,1)+"k";
   return String(v).replace(".",",");
@@ -321,14 +331,14 @@ function renderSemana(){
   function pilRows(p){
     h+='<tr class="pil"><td colspan="9">'+p.name+"</td></tr>";
     p.rows.forEach(function(r){
-      var vals=days.map(function(d){return dayQ(d)[r.id];});var s=rowSummary(r,vals);
+      var vals=days.map(function(d){return dv(d,r.id);});var s=rowSummary(r,vals);
       h+='<tr><td>'+esc(r.act&&r.act!=="sin"?r.label:rname(r))+"</td>"+vals.map(function(v,i){return '<td class="'+(r.t==="check"&&v?"ok":"")+'">'+cellTxt(r,v,days[i])+"</td>";}).join("")+'<td class="sum">'+s.txt+"</td></tr>";
     });
   }
   PILARES.forEach(function(p){if(p.id!=="sin")pilRows(p);});
   h+='<tr class="pil"><td colspan="9">Una vez por semana</td></tr>'+WEEKLY.map(function(x){return "<tr><td>"+x.label+" ("+x.unit+')</td><td colspan="7"></td><td class="sum">'+(w[x.id]==null?"":String(w[x.id]).replace(".",","))+"</td></tr>";}).join("");
   PILARES.forEach(function(p){if(p.id==="sin")pilRows(p);});
-  h+="</tbody></table></div><p class=\"muted\" style=\"margin:0\">Tocá un día en la pestaña Mi día para completarlo o corregirlo. En la columna Semana ves el total (por ejemplo, 5/7) o el promedio. El apagado de pantallas, la hora de acostarte y la calidad del sueño de cada día corresponden a la noche anterior.</p>";
+  h+="</tbody></table></div><p class=\"muted\" style=\"margin:0\">Tocá un día en la pestaña Mi día para completarlo o corregirlo. En la columna Semana ves el total (por ejemplo, 5/7) o el promedio. El apagado de pantallas, la hora de acostarte, el tiempo de sueño y la calidad del sueño de cada día corresponden a la noche anterior.</p>";
   h+='<div class="card"><h3>Cierre de la semana</h3>'+[["ok","¿Qué me funcionó?"],["obs","¿Qué obstáculo apareció?"],["aj","¿Qué ajusto para la semana que viene?"]].map(function(q){return '<label for="c_'+q[0]+'" style="margin-top:8px">'+q[1]+'</label><textarea id="c_'+q[0]+'" data-cierre="'+q[0]+'" rows="2">'+esc(w[q[0]]||"")+"</textarea>";}).join("")+"</div>";
   main.innerHTML=h;
   document.getElementById("prevW").onclick=function(){curWeek=addDays(curWeek,-7);render();};
@@ -348,14 +358,14 @@ function weeklySeries(id){
     if(id==="peso"||id==="cint")return {m:m,v:weekQ(m)[id]==null?null:+weekQ(m)[id]};
     if(isSym(id)){var sid=id.slice(3),xs=[];for(var i=0;i<7;i++){var e=dayQ(addDays(m,i));SROWS.forEach(function(k){if(e[k+"a"]===sid&&e[k]!=null)xs.push(e[k]);});}return {m:m,v:xs.length?xs.reduce(function(a,b){return a+b;},0)/xs.length:null};}
     if(SPECIAL[id]){return {m:m,v:Object.keys(S.d).some(function(d){return monday(d)===m;})?trainDays(m,id==="fza"):null};}
-    var r=ROWS[id];var vals=[0,1,2,3,4,5,6].map(function(i){return dayQ(addDays(m,i))[id];});
+    var r=ROWS[id];var vals=[0,1,2,3,4,5,6].map(function(i){return dv(addDays(m,i),id);});
     var any=vals.some(function(v){return v!=null&&v!=="";});
     if(!any&&r.t!=="check")return {m:m,v:null};
     if(r.t==="check"&&!vals.some(function(v){return v===true;})&&!Object.keys(S.d).some(function(d){return monday(d)===m;}))return {m:m,v:null};
     return {m:m,v:rowSummary(r,vals).val};
   });
 }
-function fmtVal(id,v){if(v==null)return "";if(isSym(id))return num(v,1);if(SPECIAL[id]){var kk=Math.round(v);return kk+(kk===1?" día":" días");}if(id==="peso"||id==="cint")return num(v,1);var r=ROWS[id];if(r.t==="time")return mstr(v);if(r.t==="check"){var k=Math.round(v);return k+(k===1?" día":" días");}if(r.t==="pct")return Math.round(v)+" %";if(r.t==="sat")return Math.round(v*100)+" %";if(r.id==="pasos")return num(v/1000,1)+" mil";return num(v,1);}
+function fmtVal(id,v){if(v==null)return "";if(isSym(id))return num(v,1);if(SPECIAL[id]){var kk=Math.round(v);return kk+(kk===1?" día":" días");}if(id==="peso"||id==="cint")return num(v,1);var r=ROWS[id];if(r.t==="time")return mstr(v);if(r.t==="calc")return dstr(v);if(r.t==="check"){var k=Math.round(v);return k+(k===1?" día":" días");}if(r.t==="pct")return Math.round(v)+" %";if(r.t==="sat")return Math.round(v*100)+" %";if(r.id==="pasos")return num(v/1000,1)+" mil";return num(v,1);}
 function chart(series,id,comp){
   var pts=series.filter(function(s){return s.v!=null;});
   if(pts.length<2)return '<p class="muted">El gráfico aparece cuando completes al menos dos semanas con datos.</p>';
@@ -366,7 +376,7 @@ function chart(series,id,comp){
   else{if(mx===mn){mx+=1;mn-=1;}var pad=(mx-mn)*0.2;mn-=pad;mx+=pad;if(r.t!=="time")mn=Math.max(0,mn);}
   function x(i){return pl+(W-pl-pr)*(n===1?0.5:i/(n-1));}
   function y(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));}
-  var g="";for(var k=0;k<=4;k++){var v=mn+(mx-mn)*k/4;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+(r.t==="time"?mstr(v):r.t==="check"?num(v,0):r.t==="pct"?Math.round(v):r.t==="sat"?Math.round(v*100)+"%":r.id==="pasos"?num(v/1000,0)+"k":num(v,1))+"</text>";}
+  var g="";for(var k=0;k<=4;k++){var v=mn+(mx-mn)*k/4;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+(r.t==="time"?mstr(v):r.t==="calc"?dstr(v,true):r.t==="check"?num(v,0):r.t==="pct"?Math.round(v):r.t==="sat"?Math.round(v*100)+"%":r.id==="pasos"?num(v/1000,0)+"k":num(v,1))+"</text>";}
   var lbl="";series.forEach(function(s,i){if(n<=6||i%2===(n-1)%2)lbl+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+shortDate(s.m)+"</text>";});
   var line="",dots="";series.forEach(function(s,i){if(s.v==null)return;line+=(line?" L":"M")+x(i)+","+y(s.v);var last=s===pts[pts.length-1];dots+='<circle cx="'+x(i)+'" cy="'+y(s.v)+'" r="'+(last?5:3.5)+'" fill="'+(last?"var(--green)":"var(--card)")+'" stroke="var(--green)" stroke-width="2"/>';});
   var cl="";
@@ -384,7 +394,7 @@ function renderEvolucion(){
   var pts=s.filter(function(p){return p.v!=null;});
   var sym=isSym(evoRow);
   var r=sym?{t:"scale",label:symName(evoRow.slice(3))}:ROWS[evoRow]||(SPECIAL[evoRow]?{t:"check",label:SPECIAL[evoRow]}:null);
-  var what=sym?"intensidad promedio de cada semana (1 a 10). Cuanto más baja la línea, mejor":r?(r.t==="check"?"días por semana":r.t==="time"?"horario promedio de cada semana":"promedio de cada semana"):"valor de cada semana";
+  var what=sym?"intensidad promedio de cada semana (1 a 10). Cuanto más baja la línea, mejor":r?(r.t==="check"?"días por semana":r.t==="time"?"horario promedio de cada semana":r.t==="calc"?"horas de sueño promedio por noche en cada semana":"promedio de cada semana"):"valor de cada semana";
   var h=(S.demo?notices():"")+'<div class="card"><label for="evoSel">Hábito</label><select id="evoSel">'+opts+"</select></div>";
   h+='<div class="card"><h3>'+esc(sym?r.label:r?rname(r):WEEKLY.filter(function(x){return x.id===evoRow;})[0].label)+'</h3><p class="muted" style="margin:0 0 8px">Semanas completas · '+what+". La semana en curso se suma cuando termina.</p>";
   if(pts.length>=2){var a=pts[0],b=pts[pts.length-1];h+='<p style="margin:0 0 8px">Primera semana: <b>'+fmtVal(evoRow,a.v)+"</b> · Última: <b>"+fmtVal(evoRow,b.v)+"</b></p>";}
@@ -442,7 +452,7 @@ main.addEventListener("change",function(e){
   var t=e.target,id;
   if((id=t.getAttribute("data-act"))){if(S.demo)S=blank();S.lastAct[id]=t.value;if(dayQ(curDay)[id]===true||(ROWS[id].act==="sin"&&dayQ(curDay)[id]!=null))setVal(curDay,id+"a",t.value||null);else save();rerender();return;}
   if((id=t.getAttribute("data-acttxt"))){if(S.demo)S=blank();S.lastTxt[id]=t.value.trim();if(dayQ(curDay)[id]===true)setVal(curDay,id+"t",t.value.trim()||null);else save();toast("Guardado");return;}
-  if((id=t.getAttribute("data-time"))){setVal(curDay,id,t.value||null);toast("Guardado");}
+  if((id=t.getAttribute("data-time"))){setVal(curDay,id,t.value||null);var sm=sleepMin(dayQ(curDay)),out=document.getElementById("dur_out");if(out)out.innerHTML=durHTML(sm);toast((id==="acos"||id==="lev")&&sm!=null?"Guardado · Dormiste "+dstr(sm):"Guardado");}
   else if((id=t.getAttribute("data-numin"))){var v=parseFloat(String(t.value).replace(",","."));setVal(curDay,id,isNaN(v)?null:v);toast("Guardado");}
   else if((id=t.getAttribute("data-week"))){if(S.demo)S=blank();var v2=parseFloat(String(t.value).replace(",","."));week(monday(curDay))[id]=isNaN(v2)?null:v2;save();toast("Guardado");}
 });
