@@ -254,7 +254,7 @@ function control(r,d){
   else if(r.t==="sat"){h='<div class="seg" role="group" aria-label="Saciedad">'+[["=","= Justo"],["+","+ De más"],["-","− De menos"]].map(function(o){return '<button data-set="'+r.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";}
   else if(r.t==="scale"){h='<div class="seg scale" role="group" aria-label="'+esc(r.label)+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+"</button>";}).join("")+"</div>";}
   else if(r.t==="time"){h='<input type="time" id="in_'+r.id+'" data-time="'+r.id+'" value="'+(v||"")+'" aria-label="'+esc(r.label)+'">';}
-  else if(r.t==="num"){h='<div class="num"><button data-step="'+r.id+'" data-d="-'+r.step+'" aria-label="Restar">−</button><input type="number" inputmode="decimal" id="in_'+r.id+'" data-numin="'+r.id+'" value="'+(v==null?"":v)+'" step="'+r.step+'" min="0" aria-label="'+esc(r.label)+'"><button data-step="'+r.id+'" data-d="'+r.step+'" aria-label="Sumar">+</button></div>';}
+  else if(r.t==="num"){h='<div class="num"><button data-step="'+r.id+'" data-d="-'+r.step+'" aria-label="Restar">−</button><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_'+r.id+'" data-numin="'+r.id+'" value="'+decStr(v)+'" aria-label="'+esc(r.label)+'"><button data-step="'+r.id+'" data-d="'+r.step+'" aria-label="Sumar">+</button></div>';}
   if(v!=null&&v!=="")h+='<button class="clear" data-clear="'+r.id+'">Borrar</button>';
   return h;
 }
@@ -286,7 +286,7 @@ function renderHoy(){
   }
   PILARES.forEach(function(p){if(p.id!=="sin")h+=pilarHTML(p);});
   var wq=weekQ(m);
-  h+='<section class="group"><h2>Una vez por semana</h2><div class="rows"><div class="row"><div class="name">Peso y cintura<small>En ayunas</small></div><div class="btnrow">'+WEEKLY.map(function(x){return '<div><label for="wk_'+x.id+'">'+x.label+" ("+x.unit+')</label><input type="number" inputmode="decimal" step="'+x.step+'" id="wk_'+x.id+'" data-week="'+x.id+'" value="'+(wq[x.id]==null?"":wq[x.id])+'"></div>';}).join("")+"</div></div></div></section>";
+  h+='<section class="group"><h2>Una vez por semana</h2><div class="rows"><div class="row"><div class="name">Peso y cintura<small>En ayunas</small></div><div class="btnrow">'+WEEKLY.map(function(x){return '<div><label for="wk_'+x.id+'">'+x.label+" ("+x.unit+')</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="wk_'+x.id+'" data-week="'+x.id+'" value="'+decStr(wq[x.id])+'"></div>';}).join("")+"</div></div></div></section>";
   PILARES.forEach(function(p){if(p.id==="sin")h+=pilarHTML(p);});
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
@@ -365,6 +365,9 @@ function weeklySeries(id){
     return {m:m,v:rowSummary(r,vals).val};
   });
 }
+/* Decimales: en iPhone el teclado en español pone coma y un input type=number la descarta. Se usa texto con teclado decimal y se acepta coma o punto. */
+function decStr(v){return v==null||v===""?"":String(v).replace(".",",");}
+function parseDec(x){var v=parseFloat(String(x==null?"":x).trim().replace(/\s/g,"").replace(",","."));return isNaN(v)?null:v;}
 function fmtVal(id,v){if(v==null)return "";if(isSym(id))return num(v,1);if(SPECIAL[id]){var kk=Math.round(v);return kk+(kk===1?" día":" días");}if(id==="peso"||id==="cint")return num(v,1);var r=ROWS[id];if(r.t==="time")return mstr(v);if(r.t==="calc")return dstr(v);if(r.t==="check"){var k=Math.round(v);return k+(k===1?" día":" días");}if(r.t==="pct")return Math.round(v)+" %";if(r.t==="sat")return Math.round(v*100)+" %";if(r.id==="pasos")return num(v/1000,1)+" mil";return num(v,1);}
 function chart(series,id,comp){
   var pts=series.filter(function(s){return s.v!=null;});
@@ -439,7 +442,7 @@ main.addEventListener("click",function(e){
   if((id=t.getAttribute("data-set"))){var r=ROWS[id];var v=t.getAttribute("data-v");v=(r.t==="sat")?v:+v;var same=dayQ(curDay)[id]===v;
     if(r.act==="sin"){var sv=S.lastAct&&S.lastAct[id];if(!sv&&!same){toast("Elegí primero el síntoma de la lista");return;}setVal(curDay,id,same?null:v);setVal(curDay,id+"a",same?null:sv);rerender();return;}
     setVal(curDay,id,same?null:v);rerender();return;}
-  if((id=t.getAttribute("data-step"))){var inp=document.getElementById("in_"+id);var nv=Math.max(0,Math.round(((parseFloat(String(inp.value).replace(",","."))||0)+parseFloat(t.getAttribute("data-d")))*10)/10);setVal(curDay,id,nv);rerender();return;}
+  if((id=t.getAttribute("data-step"))){var inp=document.getElementById("in_"+id);var nv=Math.max(0,Math.round(((parseDec(inp.value)||0)+parseFloat(t.getAttribute("data-d")))*10)/10);setVal(curDay,id,nv);rerender();return;}
   if((id=t.getAttribute("data-clear"))){setVal(curDay,id,null);if(ROWS[id].act==="sin")setVal(curDay,id+"a",null);rerender();return;}
   if(t.id==="saveName"){var ni=document.getElementById("nameIn");if(!ni.value.trim()){toast("Escribí tu nombre");ni.focus();return;}setName(ni.value);render();toast("¡Hola, "+getName()+"!");return;}
   if(t.id==="seeDemo"){S=demo();save();render();return;}
@@ -453,8 +456,8 @@ main.addEventListener("change",function(e){
   if((id=t.getAttribute("data-act"))){if(S.demo)S=blank();S.lastAct[id]=t.value;if(dayQ(curDay)[id]===true||(ROWS[id].act==="sin"&&dayQ(curDay)[id]!=null))setVal(curDay,id+"a",t.value||null);else save();rerender();return;}
   if((id=t.getAttribute("data-acttxt"))){if(S.demo)S=blank();S.lastTxt[id]=t.value.trim();if(dayQ(curDay)[id]===true)setVal(curDay,id+"t",t.value.trim()||null);else save();toast("Guardado");return;}
   if((id=t.getAttribute("data-time"))){setVal(curDay,id,t.value||null);var sm=sleepMin(dayQ(curDay)),out=document.getElementById("dur_out");if(out)out.innerHTML=durHTML(sm);toast((id==="acos"||id==="lev")&&sm!=null?"Guardado · Dormiste "+dstr(sm):"Guardado");}
-  else if((id=t.getAttribute("data-numin"))){var v=parseFloat(String(t.value).replace(",","."));setVal(curDay,id,isNaN(v)?null:v);toast("Guardado");}
-  else if((id=t.getAttribute("data-week"))){if(S.demo)S=blank();var v2=parseFloat(String(t.value).replace(",","."));week(monday(curDay))[id]=isNaN(v2)?null:v2;save();toast("Guardado");}
+  else if((id=t.getAttribute("data-numin"))){var v=parseDec(t.value);setVal(curDay,id,v);toast("Guardado");}
+  else if((id=t.getAttribute("data-week"))){if(S.demo)S=blank();week(monday(curDay))[id]=parseDec(t.value);save();toast("Guardado");}
 });
 
 function rerender(){var st=main.scrollTop;render();main.scrollTop=st;}
