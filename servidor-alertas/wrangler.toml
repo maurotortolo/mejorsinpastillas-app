@@ -10,7 +10,7 @@ crons = ["*/5 * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "msp-alertas"
-database_id = "__D1_ID__"
+database_id = "8858631c-01a0-42cd-90a4-e0169c140ef3"
 
 [vars]
 VAPID_SUBJECT = "https://app.mejorsinpastillas.com"

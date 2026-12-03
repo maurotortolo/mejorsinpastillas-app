@@ -3,7 +3,7 @@
    Al servidor solo viajan las preferencias de alertas y la fecha del último día completado: ningún dato de salud. */
 (function(){
 "use strict";
-var SERVIDOR=""; /* URL del servidor de alertas (Cloudflare Worker). Vacía = push desactivado. */
+var SERVIDOR="https://msp-alertas.mejorsinpastillas.workers.dev"; /* URL del servidor de alertas (Cloudflare Worker). Vacía = push desactivado. */
 var AK="msp_alertas_v1",PK="msp_planilla_v1";
 function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}}
 function getA(){return ld(AK);}
