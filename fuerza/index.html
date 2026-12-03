@@ -203,6 +203,8 @@ function fmtDate(s){var p=s.split("-");return p[2]+"/"+p[1];}
 function monthKey(s){return s.slice(0,7);}
 function monthLabel(k){var p=k.split("-");return MESES[+p[1]-1]+" "+p[0].slice(2);}
 function num(x){return (Math.round(x*10)/10).toString().replace(".",",");}
+/* Decimales: en iPhone el teclado en español pone coma y un input type=number la descarta. Los campos con decimales son de texto con teclado decimal: aceptan coma o punto y muestran coma. */
+function decStr(v){return v==null||v===""?"":String(v).replace(".",",");}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
 function demo(){
@@ -325,7 +327,7 @@ function openMonth(k){
       var prevHtml=ref?'<div class="prev">'+shortMark(ref.l,id)+(u==="m"?"":" rep")+(ref.k!==prevK?"<small>último: "+monthLabel(ref.k)+"</small>":"")+"</div>":'<div class="prev none">Sin registro</div>';
       var dt=cur?deltaTxt(cur.kg,cur.n,ref&&ref.l,id):{c:"",t:""};
       if(cur&&cur.by)dt.t=(dt.t?dt.t+" · ":"")+"cargado por "+cur.by;
-      h+='<div class="cmp">'+prevHtml+'<div><div class="mrow"><input type="number" inputmode="decimal" step="0.5" min="0" data-f="kg" value="'+(cur?cur.kg:"")+'" aria-label="Kilos en '+esc(exName(id))+" en "+monthFull(k)+'"><span>kg ×</span><input type="number" inputmode="numeric" min="1" data-f="n" value="'+(cur?cur.n:"")+'" aria-label="'+(u==="m"?"Metros":"Repeticiones")+" en "+esc(exName(id))+'"><span>'+(u==="m"?"m":"rep")+'</span></div><div class="dl '+dt.c+'" aria-live="polite">'+dt.t+"</div></div></div>";
+      h+='<div class="cmp">'+prevHtml+'<div><div class="mrow"><input type="text" inputmode="decimal" autocomplete="off" data-f="kg" value="'+decStr(cur?cur.kg:"")+'" aria-label="Kilos en '+esc(exName(id))+" en "+monthFull(k)+'"><span>kg ×</span><input type="number" inputmode="numeric" min="1" data-f="n" value="'+(cur?cur.n:"")+'" aria-label="'+(u==="m"?"Metros":"Repeticiones")+" en "+esc(exName(id))+'"><span>'+(u==="m"?"m":"rep")+'</span></div><div class="dl '+dt.c+'" aria-live="polite">'+dt.t+"</div></div></div>";
       h+="</div>";
     });
     h+="</div>";
@@ -449,7 +451,7 @@ function renderMetas(){
     var cur=best(logsOf(g.ex));
     var pct=(cur&&g.kg)?Math.max(0,Math.min(100,Math.round(cur.kg/g.kg*100))):0;
     var opts=p.ex.map(function(id){return '<option value="'+id+'"'+(id===g.ex?" selected":"")+">"+esc(exName(id))+"</option>";}).join("");
-    h+='<div class="card" data-goal="'+p.id+'"><h3>'+p.name+'</h3><div class="row"><div><label for="ge_'+p.id+'">Ejercicio</label><select id="ge_'+p.id+'" data-f="ex">'+opts+'</select></div></div><div class="row" style="margin-top:8px"><div><label for="gk_'+p.id+'">Meta (kg)</label><input id="gk_'+p.id+'" data-f="kg" type="number" inputmode="decimal" step="0.5" value="'+(g.kg===""?"":g.kg)+'"></div><div><label for="gn_'+p.id+'">Repeticiones</label><input id="gn_'+p.id+'" data-f="n" type="number" inputmode="numeric" value="'+(g.n===""?"":g.n)+'"></div></div>';
+    h+='<div class="card" data-goal="'+p.id+'"><h3>'+p.name+'</h3><div class="row"><div><label for="ge_'+p.id+'">Ejercicio</label><select id="ge_'+p.id+'" data-f="ex">'+opts+'</select></div></div><div class="row" style="margin-top:8px"><div><label for="gk_'+p.id+'">Meta (kg)</label><input id="gk_'+p.id+'" data-f="kg" type="text" inputmode="decimal" autocomplete="off" value="'+decStr(g.kg)+'"></div><div><label for="gn_'+p.id+'">Repeticiones</label><input id="gn_'+p.id+'" data-f="n" type="number" inputmode="numeric" value="'+(g.n===""?"":g.n)+'"></div></div>';
     if(g.kg){h+='<div style="margin-top:12px"><div class="muted" style="margin-bottom:6px">Hoy: '+(cur?markTxt(cur,g.ex):"sin registros")+" · Meta: "+num(+g.kg)+" kg × "+(g.n||"?")+" rep</div><div class=\"bar\" role=\"progressbar\" aria-valuenow=\""+pct+"\" aria-valuemin=\"0\" aria-valuemax=\"100\"><i style=\"width:"+pct+"%\"></i></div><div class=\"muted\" style=\"margin-top:4px\">"+pct+" % del camino en kilos</div></div>";}
     h+="</div>";
   });
@@ -457,7 +459,7 @@ function renderMetas(){
   document.getElementById("plazo").onchange=function(e){S.plazo=e.target.value;save();};
   main.querySelectorAll("[data-goal]").forEach(function(card){
     card.querySelectorAll("[data-f]").forEach(function(inp){
-      inp.onchange=function(){var pid=card.getAttribute("data-goal");var g=S.goals[pid]||{ex:PATTERNS.filter(function(p){return p.id===pid;})[0].ex[0],kg:"",n:""};var f=inp.getAttribute("data-f");g[f]=f==="ex"?inp.value:(inp.value===""?"":+inp.value);S.goals[pid]=g;save();render();};
+      inp.onchange=function(){var pid=card.getAttribute("data-goal");var g=S.goals[pid]||{ex:PATTERNS.filter(function(p){return p.id===pid;})[0].ex[0],kg:"",n:""};var f=inp.getAttribute("data-f");var raw=String(inp.value).trim().replace(",",".");g[f]=f==="ex"?inp.value:(raw===""||isNaN(+raw)?"":+raw);S.goals[pid]=g;save();render();};
     });
   });
 }
@@ -532,13 +534,13 @@ function openLog(id){
   var variant=BASE_EX[id].variant;
   var h='<h3 id="sheetTitle">'+esc(exName(id))+"</h3>";
   if(variant)h+='<div><label for="lgVar">Variante (opcional)</label><input id="lgVar" type="text" value="'+esc(S.names[id]||"")+'" placeholder="'+(id==="remo"?"Por ejemplo, a un brazo, Pendlay o seal row":id==="pm2"?"Por ejemplo, peso muerto rumano":"Por ejemplo, sentadilla búlgara")+'"></div>';
-  h+='<div><label for="lgKg">Kilos'+(BASE_EX[id].bw?" agregados (0 si es solo con tu peso)":"")+(u==="m"?" en cada mano":"")+'</label><div class="stepper"><button type="button" data-step="kg" data-d="-2.5" aria-label="Restar 2,5 kilos">−</button><input id="lgKg" type="number" inputmode="decimal" step="0.5" min="0" value="'+kg+'"><button type="button" data-step="kg" data-d="2.5" aria-label="Sumar 2,5 kilos">+</button></div><div class="quick" style="margin-top:6px"><button type="button" data-step="kg" data-d="-1">−1 kg</button><button type="button" data-step="kg" data-d="1">+1 kg</button><button type="button" data-step="kg" data-d="5">+5 kg</button></div></div>';
+  h+='<div><label for="lgKg">Kilos'+(BASE_EX[id].bw?" agregados (0 si es solo con tu peso)":"")+(u==="m"?" en cada mano":"")+'</label><div class="stepper"><button type="button" data-step="kg" data-d="-2.5" aria-label="Restar 2,5 kilos">−</button><input id="lgKg" type="text" inputmode="decimal" autocomplete="off" value="'+decStr(kg)+'"><button type="button" data-step="kg" data-d="2.5" aria-label="Sumar 2,5 kilos">+</button></div><div class="quick" style="margin-top:6px"><button type="button" data-step="kg" data-d="-1">−1 kg</button><button type="button" data-step="kg" data-d="1">+1 kg</button><button type="button" data-step="kg" data-d="5">+5 kg</button></div></div>';
   h+='<div><label for="lgN">'+(u==="m"?"Metros recorridos":"Repeticiones")+'</label><div class="stepper"><button type="button" data-step="n" data-d="'+(u==="m"?-5:-1)+'" aria-label="Restar">−</button><input id="lgN" type="number" inputmode="numeric" min="0" value="'+n+'"><button type="button" data-step="n" data-d="'+(u==="m"?5:1)+'" aria-label="Sumar">+</button></div></div>';
   h+='<div><label for="lgDate">Fecha</label><input id="lgDate" type="date" value="'+today()+'" max="'+today()+'"></div>';
   h+='<div class="hint">Anotá la serie más pesada del día. Lo ideal es terminarla sintiendo que podrías haber hecho una o dos repeticiones más.</div>';
   h+='<div class="row"><button class="btn ghost" id="lgCancel">Cancelar</button><button class="btn" id="lgSave">Guardar</button></div>';
   sheet.innerHTML=h;sheetBg.classList.add("open");
-  sheet.querySelectorAll("[data-step]").forEach(function(b){b.onclick=function(){var inp=document.getElementById(b.getAttribute("data-step")==="kg"?"lgKg":"lgN");var v=(parseFloat(String(inp.value).replace(",","."))||0)+parseFloat(b.getAttribute("data-d"));inp.value=Math.max(0,Math.round(v*10)/10);};});
+  sheet.querySelectorAll("[data-step]").forEach(function(b){b.onclick=function(){var inp=document.getElementById(b.getAttribute("data-step")==="kg"?"lgKg":"lgN");var v=(parseFloat(String(inp.value).replace(",","."))||0)+parseFloat(b.getAttribute("data-d"));var nv=Math.max(0,Math.round(v*10)/10);inp.value=inp.id==="lgKg"?decStr(nv):nv;};});
   document.getElementById("lgCancel").onclick=closeSheet;
   document.getElementById("lgSave").onclick=function(){
     var k=parseFloat(String(document.getElementById("lgKg").value).replace(",","."));var r=parseInt(document.getElementById("lgN").value,10);var d=document.getElementById("lgDate").value||today();
@@ -674,7 +676,7 @@ function renderCoach(){
       if(BASE_EX[id].variant)h+='<input type="text" data-f="var" value="'+esc(cf.names[id]||"")+'" placeholder="'+(id==="remo"?"Variante de remo (opcional)":id==="pm2"?"¿Cuál? Por ejemplo, peso muerto rumano":"¿Cuál? Por ejemplo, sentadilla búlgara")+'" aria-label="Variante de '+esc(nameWith(cf.names,id))+'" style="margin-bottom:6px">';
       var prevHtml=ref?'<div class="prev">'+shortMark(ref.l,id)+(u==="m"?"":" rep")+(ref.k!==prevK?"<small>último: "+monthLabel(ref.k)+"</small>":"")+"</div>":'<div class="prev none">Sin registro</div>';
       var dt=cur?deltaTxt(cur[0],cur[1],ref&&ref.l,id):{c:"",t:""};
-      h+='<div class="cmp">'+prevHtml+'<div><div class="mrow"><input type="number" inputmode="decimal" step="0.5" min="0" data-f="kg" value="'+(cur?cur[0]:"")+'" aria-label="Kilos en '+esc(nameWith(cf.names,id))+'"><span>kg ×</span><input type="number" inputmode="numeric" min="1" data-f="n" value="'+(cur?cur[1]:"")+'" aria-label="'+(u==="m"?"Metros":"Repeticiones")+" en "+esc(nameWith(cf.names,id))+'"><span>'+(u==="m"?"m":"rep")+'</span></div><div class="dl '+dt.c+'" aria-live="polite">'+dt.t+"</div></div></div></div>";
+      h+='<div class="cmp">'+prevHtml+'<div><div class="mrow"><input type="text" inputmode="decimal" autocomplete="off" data-f="kg" value="'+decStr(cur?cur[0]:"")+'" aria-label="Kilos en '+esc(nameWith(cf.names,id))+'"><span>kg ×</span><input type="number" inputmode="numeric" min="1" data-f="n" value="'+(cur?cur[1]:"")+'" aria-label="'+(u==="m"?"Metros":"Repeticiones")+" en "+esc(nameWith(cf.names,id))+'"><span>'+(u==="m"?"m":"rep")+'</span></div><div class="dl '+dt.c+'" aria-live="polite">'+dt.t+"</div></div></div></div>";
     });
     h+="</div>";
   });

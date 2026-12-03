@@ -230,6 +230,8 @@ function weekLabel(k){return dm(pdate(k));}
 function weekRange(k){return dm(pdate(k))+" al "+dm(pdate(addDays(k,6)));}
 function dayTxt(s){var d=pdate(s);return DIAS[d.getDay()]+" "+dm(d);}
 function num(x,dec){var f=Math.pow(10,dec==null?1:dec);return (Math.round(x*f)/f).toString().replace(".",",");}
+/* Decimales: en iPhone el teclado en español pone coma y un input type=number la descarta. Los campos con decimales son de texto con teclado decimal: aceptan coma o punto y muestran coma. */
+function decStr(v){return v==null||v===""?"":String(v).replace(".",",");}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function parseNum(v){var x=parseFloat(String(v==null?"":v).replace(",","."));return isNaN(x)?null:x;}
 /* "1:30" → 1,5 minutos; "2" → 2 minutos. */
@@ -494,7 +496,7 @@ function renderMetas(){
   var g=S.goal,sp=S.sport;
   var dOpts=DISC.map(function(d){return '<option value="'+d.id+'"'+(g.disc===d.id?" selected":"")+">"+d.name+"</option>";}).join("");
   var h='<div class="card"><h3>¿Cuánto podés progresar en cardio?</h3><p class="muted" style="margin:0 0 10px">Completalo con tu entrenador o entrenadora, y ajustalo siempre a tu condición del momento.</p>'+
-    '<p style="margin:0 0 8px">Si cumplo con el plan, en <input class="inl" data-g="plazo" type="number" inputmode="numeric" min="1" value="'+esc(g.plazo)+'" aria-label="Meses"> meses podría cubrir <input class="inl" data-g="km" type="number" inputmode="decimal" step="0.1" min="0" value="'+esc(g.km)+'" aria-label="Kilómetros"> km en menos de <input class="inl" data-g="min" type="number" inputmode="numeric" min="1" value="'+esc(g.min)+'" aria-label="Minutos"> minutos.</p>'+
+    '<p style="margin:0 0 8px">Si cumplo con el plan, en <input class="inl" data-g="plazo" type="number" inputmode="numeric" min="1" value="'+esc(g.plazo)+'" aria-label="Meses"> meses podría cubrir <input class="inl" data-g="km" type="text" inputmode="decimal" autocomplete="off" value="'+esc(decStr(g.km))+'" aria-label="Kilómetros"> km en menos de <input class="inl" data-g="min" type="number" inputmode="numeric" min="1" value="'+esc(g.min)+'" aria-label="Minutos"> minutos.</p>'+
     '<label for="gDisc">Disciplina</label><select id="gDisc" data-g="disc">'+dOpts+'</select>'+(g.fecha?'<p class="muted" style="margin:8px 0 0">Fecha: '+g.fecha.split("-").reverse().join("/")+"</p>":"");
   if(g.km&&g.min){
     var gk=parseNum(g.km),gm=parseNum(g.min),cand=[];
@@ -605,7 +607,7 @@ function trowHtml(t,i,d){
     h+='<p class="muted" style="margin:0;font-size:13px">Los tiempos van en minutos y segundos, por ejemplo 1:30. Si las pasadas fueron por tiempo, dejá los metros vacíos.</p>';
   } else {
     if(t.t==="var")h+=btnGroup("Tipo de cambio de ritmo",[["fartlek","Fartlek"],["progresivo","Progresivo"]],t.sub||"fartlek",'data-ts="'+i+'"');
-    h+='<div class="mrow"><input data-f="km" type="number" inputmode="decimal" step="0.1" min="0" value="'+distIn(d,t.km)+'" aria-label="Distancia del tramo en '+u+'"><span>'+u+' en</span><input data-f="min" type="number" inputmode="numeric" min="1" value="'+(t.min?Math.round(t.min*10)/10:"")+'" aria-label="Minutos del tramo"><span>minutos</span></div>';
+    h+='<div class="mrow"><input data-f="km" type="text" inputmode="decimal" autocomplete="off" value="'+decStr(distIn(d,t.km))+'" aria-label="Distancia del tramo en '+u+'"><span>'+u+' en</span><input data-f="min" type="number" inputmode="numeric" min="1" value="'+(t.min?Math.round(t.min*10)/10:"")+'" aria-label="Minutos del tramo"><span>minutos</span></div>';
     h+='<p class="lbl" style="margin:0">'+(t.t==="var"?"Intensidad que más predominó":"Intensidad")+"</p>"+btnGroup("Intensidad",INTS,t.int,'data-ti="'+i+'"');
   }
   h+='<div class="mrow"><span>Pulso promedio <i class="opt">(opcional)</i></span><input data-f="fc" type="number" inputmode="numeric" min="40" max="230" value="'+(t.fc||"")+'" aria-label="Pulso promedio del tramo, opcional"><span>lpm</span></div>';
