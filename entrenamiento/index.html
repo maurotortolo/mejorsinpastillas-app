@@ -69,7 +69,14 @@ function lastW(){try{var d=JSON.parse(localStorage.getItem("msp_cardio_v1"));if(
 function put(id,k){if(!k)return;var p=k.split("-");document.getElementById(id).textContent="Último mes registrado: "+MES[+p[1]-1]+" "+p[0];}
 put("lastF",lastF());var w=lastW();if(w){var p=w.split("-");document.getElementById("lastC").textContent="Última sesión registrada: "+(+p[2])+"/"+(+p[1]);}else put("lastC",lastC());
 })();
-if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{scope:"../"});}catch(e){}}
+if("serviceWorker" in navigator){try{
+  /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
+  var swHad=!!navigator.serviceWorker.controller,swNew=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swHad)swNew=true;});
+  navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(function(reg){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(swNew){location.reload();return;}try{reg.update();}catch(e){}});
+  }).catch(function(){});
+}catch(e){}}
 </script>
 </body>
 </html>

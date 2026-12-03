@@ -705,7 +705,14 @@ main.addEventListener("click",function(e){
 });
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");render();main.scrollTop=0;};});
 if(raw)save();render();
-if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{scope:"../"});}catch(e){}}
+if("serviceWorker" in navigator){try{
+  /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
+  var swHad=!!navigator.serviceWorker.controller,swNew=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swHad)swNew=true;});
+  navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(function(reg){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(swNew){location.reload();return;}try{reg.update();}catch(e){}});
+  }).catch(function(){});
+}catch(e){}}
 })();
 </script>
 </body>

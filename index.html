@@ -189,7 +189,14 @@ box.addEventListener("click",function(e){
   box.hidden=true;box.innerHTML="";
 });
 })();
-if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
+if("serviceWorker" in navigator){try{
+  /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
+  var swHad=!!navigator.serviceWorker.controller,swNew=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swHad)swNew=true;});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(swNew){location.reload();return;}try{reg.update();}catch(e){}});
+  }).catch(function(){});
+}catch(e){}}
 if(window.MSPPush)MSPPush.alAbrir();
 </script>
 </body>
