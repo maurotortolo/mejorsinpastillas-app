@@ -1,5 +1,5 @@
 /* Mejor sin pastillas · service worker. Al publicar una versión nueva, cambiar VERSION. Nunca toca los datos guardados (localStorage). */
-const VERSION = "msp-2026-12-04-1";
+const VERSION = "msp-2026-12-07-1";
 const FILES = ["./", "./index.html", "./entrenamiento/", "./entrenamiento/index.html", "./fuerza/", "./fuerza/index.html", "./cardio/", "./cardio/index.html", "./planilla/", "./planilla/index.html", "./presion/", "./presion/index.html", "./examenes/", "./examenes/index.html", "./comidas/", "./comidas/index.html", "./alertas/", "./alertas/index.html", "./alertas/push.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
