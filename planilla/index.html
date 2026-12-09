@@ -70,6 +70,12 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .num input{height:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 input[type=text],input[type=number],input[type=time],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 input[type=time]{max-width:160px;height:40px}
+.como summary{cursor:pointer;color:var(--navy);font-weight:700;font-size:14px;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:4px 0}
+.como summary::-webkit-details-marker{display:none}
+.como summary::before{content:"i";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--navy);color:var(--on);font-size:12px;font-style:italic;font-family:Georgia,serif}
+.como summary::after{content:"▾";font-size:12px;transition:transform .15s}
+.como[open] summary::after{transform:rotate(180deg)}
+.como .aviso{margin-top:6px}
 .aviso{background:var(--sand);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
 .aviso b{display:block;margin-bottom:2px}
 .aviso ul{margin:4px 0 0;padding-left:18px}
@@ -174,7 +180,7 @@ var WEEKLY=[{id:"cint",label:"Cintura",unit:"cm",step:0.5}];
 var PESO={id:"peso",label:"Peso",unit:"kg"};
 function pesoDias(m){var xs=[];for(var i=0;i<7;i++){var v=dayQ(addDays(m,i)).peso;if(v!=null&&v!=="")xs.push(+v);}return xs;}
 function pesoSem(m){var xs=pesoDias(m);if(xs.length)return Math.round(xs.reduce(function(a,b){return a+b;},0)/xs.length*10)/10;var w=weekQ(m).peso;return w==null||w===""?null:+w;}
-function pesoAviso(){return '<div class="aviso"><b>Cómo pesarte para que el dato sirva</b><ul><li>En ayunas, apenas te levantás.</li><li>Después de orinar (y, si podés, de ir de cuerpo).</li><li>Antes de tomar cualquier líquido: ni agua, ni mate, ni café, ni infusiones.</li><li>Siempre en la misma balanza, sobre un piso firme y parejo, sin ropa o con la misma ropa liviana.</li></ul><p style="margin:6px 0 0">Es normal que el peso cambie hasta 1 o 2 kilos de un día a otro por el agua, la sal, los hidratos y el tránsito intestinal. Lo que importa es el promedio de la semana, no el número de un día. Si pesarte todos los días te genera ansiedad, alcanza con una vez por semana.</p></div>';}
+function pesoAviso(){return '<details class="como"><summary>¿Cómo debo pesarme?</summary><div class="aviso"><ul><li>En ayunas, apenas te levantás.</li><li>Después de orinar (y, si podés, de ir de cuerpo).</li><li>Antes de tomar cualquier líquido: ni agua, ni mate, ni café, ni infusiones.</li><li>Siempre en la misma balanza, sobre un piso firme y parejo, sin ropa o con la misma ropa liviana.</li></ul><p style="margin:6px 0 0">Es normal que el peso cambie hasta 1 o 2 kilos de un día a otro por el agua, la sal, los hidratos y el tránsito intestinal. Lo que importa es el promedio de la semana, no el número de un día. Si pesarte todos los días te genera ansiedad, alcanza con una vez por semana.</p></div></details>';}
 var DIAS=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 var DIAS_L=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
 var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
@@ -297,7 +303,7 @@ function renderHoy(){
   }
   PILARES.forEach(function(p){if(p.id!=="sin")h+=pilarHTML(p);});
   var wq=weekQ(m), pv=dayQ(d).peso;
-  h+='<section class="group"><h2>Peso y cintura</h2><div class="rows"><div class="row peso"><div class="top"><div class="name">Mi peso de hoy<small>Podés pesarte todos los días · en kg</small></div></div>'+pesoAviso()+'<input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_peso" data-numin="peso" value="'+decStr(pv)+'" placeholder="Ej.: 78,4" aria-label="Peso de hoy en kilos">'+(pv!=null&&pv!==""?'<button class="clear" data-clear="peso">Borrar</button>':"")+'</div>';
+  h+='<section class="group"><h2>Peso y cintura</h2><div class="rows"><div class="row peso"><div class="top"><div class="name">Mi peso de hoy<small>En ayunas · podés pesarte todos los días · en kg</small></div></div><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_peso" data-numin="peso" value="'+decStr(pv)+'" placeholder="Ej.: 78,4" aria-label="Peso de hoy en kilos">'+(pv!=null&&pv!==""?'<button class="clear" data-clear="peso">Borrar</button>':"")+pesoAviso()+'</div>';
   h+='<div class="row"><div class="name">Cintura · una vez por semana<small>En ayunas, a la altura del ombligo</small></div><div class="btnrow">'+WEEKLY.map(function(x){return '<div><label for="wk_'+x.id+'">'+x.label+" ("+x.unit+')</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="wk_'+x.id+'" data-week="'+x.id+'" value="'+decStr(wq[x.id])+'"></div>';}).join("")+"</div></div></div></section>";
   PILARES.forEach(function(p){if(p.id==="sin")h+=pilarHTML(p);});
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
