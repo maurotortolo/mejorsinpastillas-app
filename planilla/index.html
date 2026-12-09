@@ -70,6 +70,11 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .num input{height:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 input[type=text],input[type=number],input[type=time],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 input[type=time]{max-width:160px;height:40px}
+.aviso{background:var(--sand);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+.aviso b{display:block;margin-bottom:2px}
+.aviso ul{margin:4px 0 0;padding-left:18px}
+.aviso li{margin:2px 0}
+.peso input{height:44px;max-width:160px;text-align:center;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 .clear{background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;padding:2px 0;align-self:flex-start}
 label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
 .btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--navy);color:var(--on)}
@@ -164,7 +169,12 @@ var OTRO_PH={fis:"¿Qué hiciste? Por ejemplo, remo o baile",men:"¿Qué hiciste
 function actL(id,i,L){L=LISTS[L]||ACTS;for(var k=0;k<L.length;k++)if(L[k][0]===id)return L[k][i||1];return "";}
 /* Convierte un nombre escrito a mano en una opción de la lista (o en "Otro" con ese texto) */
 function nameToAct(x,id,txt){var t=txt.trim().toLowerCase();for(var k=0;k<MENT.length-1;k++){if(MENT[k][1].toLowerCase()===t||MENT[k][2].toLowerCase()===t){x.lastAct[id]=MENT[k][0];return;}}x.lastAct[id]="otro";x.lastTxt[id]=txt.trim();}
-var WEEKLY=[{id:"peso",label:"Peso",unit:"kg",step:0.1},{id:"cint",label:"Cintura",unit:"cm",step:0.5}];
+var WEEKLY=[{id:"cint",label:"Cintura",unit:"cm",step:0.5}];
+/* Peso: desde dic 2026 se anota todos los días (S.d[día].peso). Los pesos semanales viejos (S.w[lunes].peso) se conservan y se usan si esa semana no tiene pesos diarios. */
+var PESO={id:"peso",label:"Peso",unit:"kg"};
+function pesoDias(m){var xs=[];for(var i=0;i<7;i++){var v=dayQ(addDays(m,i)).peso;if(v!=null&&v!=="")xs.push(+v);}return xs;}
+function pesoSem(m){var xs=pesoDias(m);if(xs.length)return Math.round(xs.reduce(function(a,b){return a+b;},0)/xs.length*10)/10;var w=weekQ(m).peso;return w==null||w===""?null:+w;}
+function pesoAviso(){return '<div class="aviso"><b>Cómo pesarte para que el dato sirva</b><ul><li>En ayunas, apenas te levantás.</li><li>Después de orinar (y, si podés, de ir de cuerpo).</li><li>Antes de tomar cualquier líquido: ni agua, ni mate, ni café, ni infusiones.</li><li>Siempre en la misma balanza, sobre un piso firme y parejo, sin ropa o con la misma ropa liviana.</li></ul><p style="margin:6px 0 0">Es normal que el peso cambie hasta 1 o 2 kilos de un día a otro por el agua, la sal, los hidratos y el tránsito intestinal. Lo que importa es el promedio de la semana, no el número de un día. Si pesarte todos los días te genera ansiedad, alcanza con una vez por semana.</p></div>';}
 var DIAS=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 var DIAS_L=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
 var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
@@ -212,9 +222,10 @@ function demo(){
     e.acos=(rnd()<0.6?(k<0.5?"00:":"23:"):(k<0.5?"23:":"22:"))+(rnd()<0.5?"00":"30"); e.lev=(rnd()<0.5?"07:":"07:")+(rnd()<0.5?"00":"30");
     e.sue=Math.min(10,Math.round(5+k*2+rnd()*2)); e.sol=Math.round((10+k*15+rnd()*10)/5)*5;
     e.s1=Math.max(1,Math.round(8-k*4+rnd()*2-1));e.s1a="gases"; if(rnd()<0.6){e.s2=Math.max(1,Math.round(6-k*3+rnd()*2-1));e.s2a="cefalea";}
+    if(rnd()<0.85)e.peso=Math.round((84-k*3.6+(rnd()-0.5)*1.2)*10)/10;
     x.d[day]=e;
   }
-  for(var w=0;w<6;w++){var m=addDays(start,w*7);x.w[m]={peso:Math.round((84-w*0.6)*10)/10,cint:Math.round((98-w*0.8)*2)/2};}
+  for(var w=0;w<6;w++){var m=addDays(start,w*7);x.w[m]={cint:Math.round((98-w*0.8)*2)/2};}
   return x;
 }
 
@@ -285,8 +296,9 @@ function renderHoy(){
     return h;
   }
   PILARES.forEach(function(p){if(p.id!=="sin")h+=pilarHTML(p);});
-  var wq=weekQ(m);
-  h+='<section class="group"><h2>Una vez por semana</h2><div class="rows"><div class="row"><div class="name">Peso y cintura<small>En ayunas</small></div><div class="btnrow">'+WEEKLY.map(function(x){return '<div><label for="wk_'+x.id+'">'+x.label+" ("+x.unit+')</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="wk_'+x.id+'" data-week="'+x.id+'" value="'+decStr(wq[x.id])+'"></div>';}).join("")+"</div></div></div></section>";
+  var wq=weekQ(m), pv=dayQ(d).peso;
+  h+='<section class="group"><h2>Peso y cintura</h2><div class="rows"><div class="row peso"><div class="top"><div class="name">Mi peso de hoy<small>Podés pesarte todos los días · en kg</small></div></div>'+pesoAviso()+'<input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_peso" data-numin="peso" value="'+decStr(pv)+'" placeholder="Ej.: 78,4" aria-label="Peso de hoy en kilos">'+(pv!=null&&pv!==""?'<button class="clear" data-clear="peso">Borrar</button>':"")+'</div>';
+  h+='<div class="row"><div class="name">Cintura · una vez por semana<small>En ayunas, a la altura del ombligo</small></div><div class="btnrow">'+WEEKLY.map(function(x){return '<div><label for="wk_'+x.id+'">'+x.label+" ("+x.unit+')</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="wk_'+x.id+'" data-week="'+x.id+'" value="'+decStr(wq[x.id])+'"></div>';}).join("")+"</div></div></div></section>";
   PILARES.forEach(function(p){if(p.id==="sin")h+=pilarHTML(p);});
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
@@ -336,9 +348,9 @@ function renderSemana(){
     });
   }
   PILARES.forEach(function(p){if(p.id!=="sin")pilRows(p);});
-  h+='<tr class="pil"><td colspan="9">Una vez por semana</td></tr>'+WEEKLY.map(function(x){return "<tr><td>"+x.label+" ("+x.unit+')</td><td colspan="7"></td><td class="sum">'+(w[x.id]==null?"":String(w[x.id]).replace(".",","))+"</td></tr>";}).join("");
+  var pz=pesoSem(m);h+='<tr class="pil"><td colspan="9">Peso y cintura</td></tr><tr><td>Peso (kg)</td>'+days.map(function(d){var v=dayQ(d).peso;return "<td>"+(v==null||v===""?"":decStr(v))+"</td>";}).join("")+'<td class="sum">'+(pz==null?"":num(pz,1))+"</td></tr>"+WEEKLY.map(function(x){return "<tr><td>"+x.label+" ("+x.unit+')</td><td colspan="7"></td><td class="sum">'+(w[x.id]==null?"":String(w[x.id]).replace(".",","))+"</td></tr>";}).join("");
   PILARES.forEach(function(p){if(p.id==="sin")pilRows(p);});
-  h+="</tbody></table></div><p class=\"muted\" style=\"margin:0\">Tocá un día en la pestaña Mi día para completarlo o corregirlo. En la columna Semana ves el total (por ejemplo, 5/7) o el promedio. El apagado de pantallas, la hora de acostarte, el tiempo de sueño y la calidad del sueño de cada día corresponden a la noche anterior.</p>";
+  h+="</tbody></table></div><p class=\"muted\" style=\"margin:0\">Tocá un día en la pestaña Mi día para completarlo o corregirlo. En la columna Semana ves el total (por ejemplo, 5/7) o el promedio; en el peso, el promedio de los días que te pesaste. El apagado de pantallas, la hora de acostarte, el tiempo de sueño y la calidad del sueño de cada día corresponden a la noche anterior.</p>";
   h+='<div class="card"><h3>Cierre de la semana</h3>'+[["ok","¿Qué me funcionó?"],["obs","¿Qué obstáculo apareció?"],["aj","¿Qué ajusto para la semana que viene?"]].map(function(q){return '<label for="c_'+q[0]+'" style="margin-top:8px">'+q[1]+'</label><textarea id="c_'+q[0]+'" data-cierre="'+q[0]+'" rows="2">'+esc(w[q[0]]||"")+"</textarea>";}).join("")+"</div>";
   h+='<div class="card"><h3>Enviar mi semana a mi médico</h3><p class="muted" style="margin:0 0 10px">Se abre WhatsApp con la tabla de esta semana, día por día, y tu cierre, listos para enviar al Dr. Mauro Tortolo. Vos decidís si la mandás.</p><button class="btn" id="sendWeek" style="width:100%;background:#25D366;color:#fff">Enviar mi tabla semanal por WhatsApp</button></div>';
   main.innerHTML=h;
@@ -377,15 +389,17 @@ function weekText(m,nm){
     if(lines.length){L.push("","*"+p.name+"*");L.push.apply(L,lines);}
   }
   PILARES.forEach(function(p){if(p.id!=="sin")pil(p);});
-  var wk=WEEKLY.filter(function(x){return w[x.id]!=null;}).map(function(x){return x.label+": "+String(w[x.id]).replace(".",",")+" "+x.unit;});
-  if(wk.length){L.push("","*Una vez por semana*");L.push(wk.join(" · "));}
+  var wk=[],pc=[];days.forEach(function(d,i){var v=dayQ(d).peso;if(v!=null&&v!=="")pc.push(DIAS[i]+" "+decStr(v));});var pz=pesoSem(m);
+  if(pz!=null)wk.push("• Peso (kg): "+(pc.length?pc.join(" · ")+" → *"+num(pz,1)+"*":num(pz,1)));
+  WEEKLY.forEach(function(x){if(w[x.id]!=null)wk.push("• "+x.label+": "+String(w[x.id]).replace(".",",")+" "+x.unit);});
+  if(wk.length){L.push("","*Peso y cintura*");L.push.apply(L,wk);}
   PILARES.forEach(function(p){if(p.id==="sin")pil(p);});
   var ci=[["ok","¿Qué me funcionó?"],["obs","¿Qué obstáculo apareció?"],["aj","¿Qué ajusto para la semana que viene?"]].filter(function(q){return w[q[0]];});
   if(ci.length){L.push("","*Cierre de la semana*");ci.forEach(function(q){L.push(q[1]+" "+w[q[0]]);});}
   L.push("","(El apagado de pantallas, la hora de acostarse y el sueño de cada día corresponden a la noche anterior.)");
   return L.join("\n");
 }
-function weekHasData(m){for(var i=0;i<7;i++){var e=S.d[addDays(m,i)];if(e&&Object.keys(e).length)return true;}var w=weekQ(m);return WEEKLY.some(function(x){return w[x.id]!=null;});}
+function weekHasData(m){for(var i=0;i<7;i++){var e=S.d[addDays(m,i)];if(e&&Object.keys(e).length)return true;}var w=weekQ(m);return w.peso!=null||WEEKLY.some(function(x){return w[x.id]!=null;});}
 function sendWeek(m){
   if(S.demo){toast("Estás viendo un ejemplo. Anotá tus datos reales para poder enviarlos.");return;}
   if(!weekHasData(m)){toast("Esta semana todavía no tiene registros para enviar.");return;}
@@ -406,7 +420,8 @@ function weeklySeries(id){
   var keys={};Object.keys(S.d).forEach(function(d){keys[monday(d)]=1;});Object.keys(S.w).forEach(function(m){keys[m]=1;});
   var cw=monday(today());var ms=Object.keys(keys).filter(function(m){return m<cw;}).sort().slice(-12);
   return ms.map(function(m){
-    if(id==="peso"||id==="cint")return {m:m,v:weekQ(m)[id]==null?null:+weekQ(m)[id]};
+    if(id==="peso")return {m:m,v:pesoSem(m)};
+    if(id==="cint")return {m:m,v:weekQ(m)[id]==null?null:+weekQ(m)[id]};
     if(isSym(id)){var sid=id.slice(3),xs=[];for(var i=0;i<7;i++){var e=dayQ(addDays(m,i));SROWS.forEach(function(k){if(e[k+"a"]===sid&&e[k]!=null)xs.push(e[k]);});}return {m:m,v:xs.length?xs.reduce(function(a,b){return a+b;},0)/xs.length:null};}
     if(SPECIAL[id]){return {m:m,v:Object.keys(S.d).some(function(d){return monday(d)===m;})?trainDays(m,id==="fza"):null};}
     var r=ROWS[id];var vals=[0,1,2,3,4,5,6].map(function(i){return dv(addDays(m,i),id);});
@@ -442,15 +457,15 @@ function renderEvolucion(){
   opts='<optgroup label="Entrenamiento (resumen)">'+Object.keys(SPECIAL).map(function(k){return '<option value="'+k+'"'+(k===evoRow?" selected":"")+">"+SPECIAL[k]+"</option>";}).join("")+"</optgroup>"+opts;
   var used={};Object.keys(S.d).forEach(function(d){SROWS.forEach(function(k){var a=S.d[d][k+"a"];if(a&&S.d[d][k]!=null)used[a]=1;});});SROWS.forEach(function(k){if(S.lastAct&&S.lastAct[k])used[S.lastAct[k]]=1;});
   var syms=SINT.filter(function(x){return used[x[0]];});
-  opts+='<optgroup label="Una vez por semana">'+WEEKLY.map(function(x){return '<option value="'+x.id+'"'+(x.id===evoRow?" selected":"")+">"+x.label+" ("+x.unit+")</option>";}).join("")+"</optgroup>";
+  opts+='<optgroup label="Peso y cintura">'+[PESO].concat(WEEKLY).map(function(x){return '<option value="'+x.id+'"'+(x.id===evoRow?" selected":"")+">"+x.label+" ("+x.unit+")</option>";}).join("")+"</optgroup>";
   if(syms.length)opts+='<optgroup label="Síntomas específicos">'+syms.map(function(x){var v="sx_"+x[0];return '<option value="'+v+'"'+(v===evoRow?" selected":"")+">"+x[1]+"</option>";}).join("")+"</optgroup>";
   var s=weeklySeries(evoRow);
   var pts=s.filter(function(p){return p.v!=null;});
   var sym=isSym(evoRow);
   var r=sym?{t:"scale",label:symName(evoRow.slice(3))}:ROWS[evoRow]||(SPECIAL[evoRow]?{t:"check",label:SPECIAL[evoRow]}:null);
-  var what=sym?"intensidad promedio de cada semana (1 a 10). Cuanto más baja la línea, mejor":r?(r.t==="check"?"días por semana":r.t==="time"?"horario promedio de cada semana":r.t==="calc"?"horas de sueño promedio por noche en cada semana":"promedio de cada semana"):"valor de cada semana";
+  var what=evoRow==="peso"?"promedio de los días que te pesaste en cada semana":sym?"intensidad promedio de cada semana (1 a 10). Cuanto más baja la línea, mejor":r?(r.t==="check"?"días por semana":r.t==="time"?"horario promedio de cada semana":r.t==="calc"?"horas de sueño promedio por noche en cada semana":"promedio de cada semana"):"valor de cada semana";
   var h=(S.demo?notices():"")+'<div class="card"><label for="evoSel">Hábito</label><select id="evoSel">'+opts+"</select></div>";
-  h+='<div class="card"><h3>'+esc(sym?r.label:r?rname(r):WEEKLY.filter(function(x){return x.id===evoRow;})[0].label)+'</h3><p class="muted" style="margin:0 0 8px">Semanas completas · '+what+". La semana en curso se suma cuando termina.</p>";
+  h+='<div class="card"><h3>'+esc(sym?r.label:r?rname(r):[PESO].concat(WEEKLY).filter(function(x){return x.id===evoRow;})[0].label)+'</h3><p class="muted" style="margin:0 0 8px">Semanas completas · '+what+". La semana en curso se suma cuando termina.</p>";
   if(pts.length>=2){var a=pts[0],b=pts[pts.length-1];h+='<p style="margin:0 0 8px">Primera semana: <b>'+fmtVal(evoRow,a.v)+"</b> · Última: <b>"+fmtVal(evoRow,b.v)+"</b></p>";}
   h+=chart(s,evoRow);
   h+="</div>";
@@ -494,7 +509,7 @@ main.addEventListener("click",function(e){
     if(r.act==="sin"){var sv=S.lastAct&&S.lastAct[id];if(!sv&&!same){toast("Elegí primero el síntoma de la lista");return;}setVal(curDay,id,same?null:v);setVal(curDay,id+"a",same?null:sv);rerender();return;}
     setVal(curDay,id,same?null:v);rerender();return;}
   if((id=t.getAttribute("data-step"))){var inp=document.getElementById("in_"+id);var nv=Math.max(0,Math.round(((parseDec(inp.value)||0)+parseFloat(t.getAttribute("data-d")))*10)/10);setVal(curDay,id,nv);rerender();return;}
-  if((id=t.getAttribute("data-clear"))){setVal(curDay,id,null);if(ROWS[id].act==="sin")setVal(curDay,id+"a",null);rerender();return;}
+  if((id=t.getAttribute("data-clear"))){setVal(curDay,id,null);if(ROWS[id]&&ROWS[id].act==="sin")setVal(curDay,id+"a",null);rerender();return;}
   if(t.id==="saveName"){var ni=document.getElementById("nameIn");if(!ni.value.trim()){toast("Escribí tu nombre");ni.focus();return;}setName(ni.value);render();toast("¡Hola, "+getName()+"!");return;}
   if(t.id==="seeDemo"){S=demo();save();render();return;}
   if(t.id==="exitDemo"){S=blank();save();render();return;}
@@ -507,7 +522,7 @@ main.addEventListener("change",function(e){
   if((id=t.getAttribute("data-act"))){if(S.demo)S=blank();S.lastAct[id]=t.value;if(dayQ(curDay)[id]===true||(ROWS[id].act==="sin"&&dayQ(curDay)[id]!=null))setVal(curDay,id+"a",t.value||null);else save();rerender();return;}
   if((id=t.getAttribute("data-acttxt"))){if(S.demo)S=blank();S.lastTxt[id]=t.value.trim();if(dayQ(curDay)[id]===true)setVal(curDay,id+"t",t.value.trim()||null);else save();toast("Guardado");return;}
   if((id=t.getAttribute("data-time"))){setVal(curDay,id,t.value||null);var sm=sleepMin(dayQ(curDay)),out=document.getElementById("dur_out");if(out)out.innerHTML=durHTML(sm);toast((id==="acos"||id==="lev")&&sm!=null?"Guardado · Dormiste "+dstr(sm):"Guardado");}
-  else if((id=t.getAttribute("data-numin"))){var v=parseDec(t.value);setVal(curDay,id,v);toast("Guardado");}
+  else if((id=t.getAttribute("data-numin"))){var v=parseDec(t.value);if(id==="peso"&&v!=null&&(v<20||v>350)){toast("Revisá el peso: escribilo en kilos, por ejemplo 78,4");return;}setVal(curDay,id,v);toast(id==="peso"&&v!=null?"Guardado · "+decStr(v)+" kg":"Guardado");if(id==="peso")rerender();}
   else if((id=t.getAttribute("data-week"))){if(S.demo)S=blank();week(monday(curDay))[id]=parseDec(t.value);save();toast("Guardado");}
 });
 
