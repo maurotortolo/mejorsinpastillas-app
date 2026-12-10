@@ -344,7 +344,7 @@ function cellTxt(r,v,d){
 function renderSemana(){
   var m=curWeek, w=weekQ(m);
   var days=[0,1,2,3,4,5,6].map(function(i){return addDays(m,i);});
-  var h=(S.demo?notices():"")+'<div class="daynav"><button id="prevW" aria-label="Semana anterior">‹</button><div class="lbl"><b>Semana del '+shortDate(m)+'</b><span class="muted">al '+shortDate(addDays(m,6))+'</span></div><button id="nextW" aria-label="Semana siguiente"'+(m>=monday(today())?" disabled":"")+">›</button></div>";
+  var h='<div><button class="btn" id="sendWeek" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar mi tabla semanal por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega al Dr. Mauro Tortolo con el cierre de la semana, si lo completaste más abajo. Vos decidís si la mandás.</p></div>'+(S.demo?notices():"")+'<div class="daynav"><button id="prevW" aria-label="Semana anterior">‹</button><div class="lbl"><b>Semana del '+shortDate(m)+'</b><span class="muted">al '+shortDate(addDays(m,6))+'</span></div><button id="nextW" aria-label="Semana siguiente"'+(m>=monday(today())?" disabled":"")+">›</button></div>";
   h+='<div class="tablewrap"><table class="week"><thead><tr><th>Hábito</th>'+days.map(function(d,i){return "<th>"+DIAS[i]+"<br>"+pd(d).getDate()+"</th>";}).join("")+"<th>Semana</th></tr></thead><tbody>";
   function pilRows(p){
     h+='<tr class="pil"><td colspan="9">'+p.name+"</td></tr>";
@@ -358,7 +358,6 @@ function renderSemana(){
   PILARES.forEach(function(p){if(p.id==="sin")pilRows(p);});
   h+="</tbody></table></div><p class=\"muted\" style=\"margin:0\">Tocá un día en la pestaña Mi día para completarlo o corregirlo. En la columna Semana ves el total (por ejemplo, 5/7) o el promedio; en el peso, el promedio de los días que te pesaste. El apagado de pantallas, la hora de acostarte, el tiempo de sueño y la calidad del sueño de cada día corresponden a la noche anterior.</p>";
   h+='<div class="card"><h3>Cierre de la semana</h3>'+[["ok","¿Qué me funcionó?"],["obs","¿Qué obstáculo apareció?"],["aj","¿Qué ajusto para la semana que viene?"]].map(function(q){return '<label for="c_'+q[0]+'" style="margin-top:8px">'+q[1]+'</label><textarea id="c_'+q[0]+'" data-cierre="'+q[0]+'" rows="2">'+esc(w[q[0]]||"")+"</textarea>";}).join("")+"</div>";
-  h+='<div class="card"><h3>Enviar mi semana a mi médico</h3><p class="muted" style="margin:0 0 10px">Se abre WhatsApp con la tabla de esta semana, día por día, y tu cierre, listos para enviar al Dr. Mauro Tortolo. Vos decidís si la mandás.</p><button class="btn" id="sendWeek" style="width:100%;background:#25D366;color:#fff">Enviar mi tabla semanal por WhatsApp</button></div>';
   main.innerHTML=h;
   document.getElementById("sendWeek").onclick=function(){sendWeek(m);};
   document.getElementById("prevW").onclick=function(){curWeek=addDays(curWeek,-7);render();};
