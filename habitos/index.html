@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25348F">
+<title>Formando hábitos</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mejor Sin Pastillas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: pantalla intermedia de Formando hábitos, una tarjeta por estrategia. */
+:root{--navy:#25348F;--green:#2F6B5B;--mint:#D6EFE6;--bg:#F5F6FA;--card:#FFFFFF;--ink:#1C2033;--muted:#5D6478;--line:#DDE1EC;
+  --font:"Carlito",Calibri,"Segoe UI",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme: dark){:root{--navy:#8E9CF0;--green:#7CC9AE;--mint:#1F3A33;--bg:#11131C;--card:#1A1D2A;--ink:#E9EBF3;--muted:#A3A9BD;--line:#2C3042;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.4}
+.wrap{max-width:560px;margin:0 auto}
+header{background:#25348F;color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 22px}
+header .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;color:#fff;text-decoration:none}
+.tool span.last{display:block;color:var(--green);font-size:14px;font-weight:700;margin-top:2px}
+header h1{margin:4px 0 0;font-size:28px;text-wrap:balance}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+main{padding:18px 16px 28px;display:flex;flex-direction:column;gap:12px}
+a.tool,div.tool{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:inherit}
+a.tool:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.tool .ic{flex:none;width:48px;height:48px;border-radius:12px;background:var(--mint);display:grid;place-items:center;color:var(--green)}
+.tool .ic svg{width:28px;height:28px}
+.tool b{font-size:19px;display:block}
+.tool span.d{color:var(--muted);font-size:15px}
+.tool.soon{opacity:.6}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--line);color:var(--muted);margin-left:6px;vertical-align:2px}
+.note{color:var(--muted);font-size:14px;margin:6px 4px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="../">‹ Mejor Sin Pastillas</a>
+  <h1>Formando hábitos</h1>
+  <p>Estrategias para integrar nuevos hábitos a tu vida.</p>
+</header>
+<main>
+  <a class="tool" href="../valores/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5M5.5 9v6.5M18.5 9v6.5M10 15.5v-4h4v4"/><path d="M3.5 15.5h17v4.5h-17z"/></svg></span>
+    <span><b>Tus valores</b><span class="d">Los cimientos de tu casa: qué persona querés ser.</span><span class="last" id="lastV"></span></span>
+  </a>
+  <a class="tool" href="../batallas/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="14.5" r="4.5"/><path d="M3.6 11.4 3.2 7.5l3 2.6M10.4 11.4l.4-3.9-3 2.6"/><circle cx="17.5" cy="14.5" r="4.5"/><ellipse cx="17.5" cy="6.8" rx="3" ry="1.2"/><path d="M5.2 16.8c1-.9 2.6-.9 3.6 0M15.7 15.8c1 .9 2.6.9 3.6 0"/></svg></span>
+    <span><b>Batallas mentales</b><span class="d">Entre la tentación y lo que elegís: técnicas para que gane tu decisión.</span><span class="last" id="lastB"></span></span>
+  </a>
+  <p class="note">Lo que escribís se guarda solo en este teléfono, no se envía a ningún lado. Esta app no reemplaza la indicación de tu médico.</p>
+</main>
+<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>
+</div>
+<script>
+(function(){
+function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}}
+var V=ld("msp_valores_v1"),n=V&&V.dims?V.dims.filter(function(d){return d&&d.ser;}).length:0;
+document.getElementById("lastV").textContent=n===3?"Tus cimientos están completos":n?"Escribiste "+n+" de 3":"Empezá por acá";
+var B=ld("msp_batallas_v1"),el=document.getElementById("lastB");
+if(B&&B.cur){el.textContent="Tenés una batalla en curso";return;}
+if(!B||B.demo||!B.regs||!B.regs.length)return;
+var d=new Date();d.setDate(d.getDate()-6);
+var from=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+var w=B.regs.filter(function(r){return r.date>=from;}),g=w.filter(function(r){return r.res==="gano";}).length;
+el.textContent=w.length?"Últimos 7 días: ganaste "+g+" de "+w.length:"";
+})();
+if("serviceWorker" in navigator){try{
+  /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
+  var swHad=!!navigator.serviceWorker.controller,swNew=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swHad)swNew=true;});
+  navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(function(reg){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(swNew){location.reload();return;}try{reg.update();}catch(e){}});
+  }).catch(function(){});
+}catch(e){}}
+</script>
+</body>
+</html>

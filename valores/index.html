@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25348F">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tus valores">
+<title>Tus valores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: una sola pantalla: la casa del cuaderno, con los tres SER en los cimientos (se tocan para editarlos), y debajo el detalle de cada uno. */
+:root{
+  --navy:#25348F; --green:#2F6B5B; --mint:#D6EFE6; --sand:#EFE9DC;
+  --bg:#F5F6FA; --card:#FFFFFF; --ink:#1C2033; --muted:#5D6478; --line:#DDE1EC;
+  --good:#2F6B5B; --warn:#9A6A12; --alert:#B3261E; --alertbg:#FBE9E7;
+  --font:"Carlito", Calibri, "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --navy:#8E9CF0; --green:#7CC9AE; --mint:#1F3A33; --sand:#2B2820;
+    --bg:#11131C; --card:#1A1D2A; --ink:#E9EBF3; --muted:#A3A9BD; --line:#2C3042;
+    --good:#7CC9AE; --warn:#E3B45A; --alert:#F2B8B5; --alertbg:#3A1E1C; color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto}
+header{background:#25348F;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
+header .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;color:#fff;text-decoration:none}
+header h1{margin:2px 0 0;font-size:26px;text-wrap:balance}
+header p{margin:4px 0 0;font-size:14px;opacity:.85}
+main{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
+nav button svg{width:24px;height:24px}
+nav button[aria-current="page"]{color:var(--navy);font-weight:700}
+.banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 8px;font-size:18px}
+.muted{color:var(--muted);font-size:14px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:700}
+.icon-btn{background:none;border:0;color:var(--muted);padding:4px 6px;font-size:14px;text-decoration:underline}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#11131C}}
+.btn.big{padding:16px;font-size:19px;width:100%}
+.btn.sec{background:var(--mint);color:var(--good)}
+.btn.ghost{background:none;color:var(--navy);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > *{flex:1}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,12,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto}
+.sheet h3{margin:0;font-size:22px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:15px}
+.quick button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .quick button[aria-pressed=true]{color:#11131C}}
+.hint{background:var(--mint);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px}
+.alert{background:var(--alertbg);color:var(--ink);border-left:4px solid var(--alert);border-radius:10px;padding:10px 12px;font-size:15px}
+.alert b{color:var(--alert)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stats div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stats b{display:block;font-size:24px;color:var(--green);font-variant-numeric:tabular-nums}
+.stats span{font-size:14px;color:var(--muted)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.ghost{color:var(--navy)}:root:not([data-theme="light"]) .btn.sec{color:var(--good)}}
+.casa{display:flex;flex-direction:column;align-items:center;--trazo:#25348F;--techo:#2F6B5B;--pared:#FFFFFF;--base:#DDD6C4;--lad:#D6EFE6;--puerta:#8FD3B6;--ser:#2F6B5B;--tx:#1C2033}
+.casa svg{width:82%;display:block;margin-bottom:-3px}
+@media (prefers-color-scheme: dark){.casa{--trazo:#8E9CF0;--pared:#232739;--base:#3A3629;--lad:#1F3A33;--puerta:#4C9A7D;--ser:#7CC9AE;--tx:#E9EBF3}}
+.base{width:94%;background:var(--base);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.ser{width:100%;min-height:58px;display:flex;align-items:center;gap:12px;text-align:left;background:var(--lad);color:var(--tx);border:3px solid var(--trazo);border-radius:10px;padding:9px 12px}
+.ser b{color:var(--ser);font-size:18px;flex:none}
+.ser span{flex:1;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.ser span.vacio{border-bottom:2px solid var(--trazo);color:var(--muted);font-size:15px;padding-bottom:2px}
+.ser svg{flex:none;width:18px;height:18px;margin:0;color:var(--trazo)}
+.faro{text-align:center;font-size:20px;font-weight:700;font-style:italic;margin:0;text-wrap:balance}
+.det p{margin:0 0 8px;overflow-wrap:anywhere}
+.det h3{overflow-wrap:anywhere}
+.det small{display:block;color:var(--green);font-weight:700;font-size:14px}
+ol,ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+textarea{resize:vertical}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="brand" href="../habitos/">‹ Formando hábitos</a>
+    <h1>Tus valores</h1>
+    <p>Los cimientos de tu casa: qué persona querés ser.</p>
+  </header>
+  <main id="main"></main>
+</div>
+<div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+/* dims: las tres dimensiones del cuaderno: ser (forma breve), det (detalles), porque (puente con los hábitos). Batallas mentales lee esta clave. */
+var KEY="msp_valores_v1";
+function blank(){return {v:1,dims:[{},{},{}],lastBackup:null};}
+function migrate(x){if(!x||typeof x!=="object")return blank();if(!x.v)x.v=1;if(!Array.isArray(x.dims))x.dims=[];while(x.dims.length<3)x.dims.push({});x.dims=x.dims.map(function(d){return d||{};});return x;}
+var S;try{S=migrate(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){S=blank();}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var toastT;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2400);}
+var main=document.getElementById("main"),sheetBg=document.getElementById("sheetBg"),sheet=document.getElementById("sheet");
+var EJ=[
+  {ser:"un buen padre y esposo",det:"Atento a las necesidades de mis hijos y de mi esposa. Disponible, física y mentalmente, para compartir tiempo de calidad con ellos.",porque:"soy un mejor ejemplo para mis hijos y voy a estar en mejores condiciones para jugar y viajar con ellos."},
+  {ser:"un buen médico",det:"Capacitado para acompañar a las personas a potenciar su salud con buenos hábitos de vida.",porque:"puedo serlo mucho mejor si soy un ejemplo de buena salud y buenos hábitos."},
+  {ser:"un miembro proactivo de mi comunidad",det:"Aportar para que en mi entorno sea más fácil crear y sostener hábitos saludables.",porque:"me da más fuerza para promover un entorno más saludable."}
+];
+var LAPIZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
+var CASA='<svg viewBox="0 0 400 252" aria-hidden="true" stroke="var(--trazo)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M276 22h31v60h-31z" fill="var(--techo)"/><path d="M66 108h268v140H66z" fill="var(--pared)"/><path d="M200 6 356 108H44z" fill="var(--techo)"/><path d="M97 130h48v46H97zM255 130h48v46h-48z" fill="var(--lad)"/><path d="M121 130v46M97 153h48M279 130v46M255 153h48" stroke-width="6"/><path d="M174 168h52v80h-52z" fill="var(--puerta)"/><circle cx="214" cy="208" r="1.5"/><path d="M6 248h388"/></svg>';
+function render(){
+  var n=S.dims.filter(function(d){return d.ser;}).length;
+  var h="";
+  if(!n)h+='<div class="banner"><div>Pensá en <b>tres dimensiones de tu persona</b> que sean valiosas para vos. Tocá cada SER para escribir la tuya.</div></div>';
+  h+='<div class="casa">'+CASA+'<div class="base">'+S.dims.slice(0,3).map(function(d,i){return '<button class="ser" data-i="'+i+'" aria-label="Editar la dimensión '+(i+1)+'"><b>SER</b>'+(d.ser?"<span>"+esc(d.ser)+"</span>":'<span class="vacio">Tocá para escribir</span>')+LAPIZ+"</button>";}).join("")+"</div></div>";
+  h+='<div><p class="muted" style="text-align:center;margin:0 0 4px">Cuando te atasques o te desvíes del camino, volvé acá.</p><p class="faro">En serio, ¿qué persona quiero ser?</p></div>';
+  S.dims.slice(0,3).forEach(function(d){if(!d.ser||(!d.det&&!d.porque))return;
+    h+='<div class="card det"><h3>Ser '+esc(d.ser)+"</h3>"+(d.det?"<p>"+esc(d.det)+"</p>":"")+(d.porque?"<p><small>Cultivar hábitos saludables me ayuda porque…</small>"+esc(d.porque)+"</p>":"")+"</div>";});
+  h+='<details class="card"'+(n?"":" open")+'><summary>Tres pautas para escribirlos</summary><ol><li><b>Empezá por la palabra SER.</b> <i>Ser un padre presente</i> es un valor; <i>jugar más con mis hijos</i> es un hábito.</li><li><b>Elegí con total libertad.</b> Que no sean mandatos familiares ni culturales, sino anhelos tuyos y genuinos.</li><li><b>Elegí algo que puedas mejorar siempre.</b> Siempre se puede ser mejor padre o tener mejor salud. Las metas, en cambio, se cumplen y se terminan.</li></ol></details>';
+  h+='<details class="card"><summary>El ejemplo del Dr. Mauro</summary><ul>'+EJ.map(function(e){return "<li><b>Ser "+e.ser+".</b> "+e.det+"</li>";}).join("")+"</ul></details>";
+  h+='<details class="card"><summary>Copia de seguridad</summary><p class="muted">Tus valores se guardan solo en este teléfono. Guardá una copia por si lo cambiás.</p><div class="row"><button class="btn sec" id="bk">Guardar copia</button></div><div style="margin-top:12px"><label for="bkUp">Recuperar desde un archivo</label><input id="bkUp" type="file" accept="application/json,.json"></div></details>';
+  h+="<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>";
+  main.innerHTML=h;
+  main.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){edit(+b.getAttribute("data-i"));};});
+  document.getElementById("bk").onclick=backup;
+  document.getElementById("bkUp").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var d;try{var o=JSON.parse(r.result);d=o.datos||o;if(!Array.isArray(d.dims))throw 0;}catch(x){toast("Ese archivo no es una copia de tus valores.");return;}
+    sheet.innerHTML='<h3 id="sheetTitle">Recuperar</h3><p style="margin:0">¿Reemplazar tus valores por los de la copia?</p><div class="row"><button class="btn ghost" id="no">Cancelar</button><button class="btn" id="si">Recuperar</button></div>';sheetBg.classList.add("open");
+    document.getElementById("no").onclick=close;document.getElementById("si").onclick=function(){S=migrate(d);save();close();render();toast("Valores recuperados");};};r.readAsText(f);};
+}
+function backup(){
+  var data=JSON.stringify({app:"msp-valores",datos:S}),name="mis-valores-copia.json";
+  try{var file=new File([data],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Copia de seguridad · Tus valores"}).then(function(){toast("Copia guardada");},function(){});return;}}catch(e){}
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Copia descargada");
+}
+function close(){sheetBg.classList.remove("open");}
+/* Con un texto a medio escribir, tocar afuera no cierra la hoja */
+sheetBg.addEventListener("click",function(e){if(e.target===sheetBg&&!sheet.querySelector("textarea"))close();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+function edit(i){
+  var d=S.dims[i],e=EJ[i];
+  sheet.innerHTML='<h3 id="sheetTitle">Dimensión '+(i+1)+'</h3>'+
+    '<div><label for="vSer">Quiero SER… (en pocas palabras)</label><input id="vSer" type="text" maxlength="70" autocomplete="off" value="'+esc(d.ser)+'" placeholder="Por ejemplo: '+e.ser+'"></div>'+
+    '<div><label for="vDet">Detalles: cuanto más detallado, más tuyo</label><textarea id="vDet" rows="4" placeholder="Por ejemplo: '+e.det+'">'+esc(d.det)+'</textarea></div>'+
+    '<div><label for="vPor">Siento que cultivar hábitos saludables me ayuda porque…</label><textarea id="vPor" rows="3" placeholder="Por ejemplo: '+e.porque+'">'+esc(d.porque)+'</textarea></div>'+
+    '<div class="row"><button class="btn ghost" id="vNo">Cancelar</button><button class="btn" id="vOk">Guardar</button></div>';
+  sheetBg.classList.add("open");sheet.scrollTop=0;
+  document.getElementById("vNo").onclick=close;
+  document.getElementById("vOk").onclick=function(){
+    var s=document.getElementById("vSer").value.trim().replace(/^ser\s+/i,""),de=document.getElementById("vDet").value.trim(),p=document.getElementById("vPor").value.trim();
+    if(!s&&(de||p)){toast("Completá primero el SER, en pocas palabras");return;}
+    d.ser=s;d.det=de;d.porque=p;var ok=save();close();render();toast(ok?"Guardado":"No se pudo guardar en este navegador");};
+}
+render();
+if("serviceWorker" in navigator){try{
+  /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
+  var swHad=!!navigator.serviceWorker.controller,swNew=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swHad)swNew=true;});
+  navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(function(reg){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(swNew){location.reload();return;}try{reg.update();}catch(e){}});
+  }).catch(function(){});
+}catch(e){}}
+})();
+</script>
+</body>
+</html>

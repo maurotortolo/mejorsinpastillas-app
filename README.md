@@ -3,6 +3,9 @@
 Herramientas digitales del *Cuaderno de trabajo para nuevos hábitos* (Dr. Mauro Tortolo).
 
 - `index.html`: portada de la app.
+- `habitos/`: Formando hábitos, con acceso a Tus valores y Batallas mentales.
+- `valores/`: la casa del cuaderno con los tres SER en los cimientos (clave `msp_valores_v1`; `dims` guarda `ser`, `det` y `porque`). Batallas mentales la lee.
+- `batallas/`: Batallas mentales, guía de cinco pasos para el momento de la tentación, registro y evolución (clave `msp_batallas_v1`; `regs` guarda cada batalla y `cur` la que está en curso).
 - `entrenamiento/`: Registro de mi entrenamiento, con acceso a fuerza y cardio.
 - `fuerza/`: registro de entrenamiento de fuerza (clave `msp_fuerza_v1`).
 - `cardio/`: registro mensual de cardio (clave `msp_cardio_v1`; `months` guarda promedios y mejor sesión de cada mes; `sessions` queda de la primera versión y se convierte sola).
