@@ -85,7 +85,10 @@ td.del{text-align:right}
 /* hoja inferior */
 .sheet-bg{position:fixed;inset:0;background:rgba(10,12,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .sheet-bg.open{display:flex}
-.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:0 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto}
+.sheet > :first-child{margin-top:18px}
+/* Guardar y Cancelar siempre a la vista, aunque se desplace el formulario */
+.sheet > .stop{position:sticky;top:0;z-index:3;flex:none;background:var(--card);margin:0 -18px;padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .sheet h3{margin:0;font-size:22px}
 .stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}
 .stepper button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:24px;font-weight:700}
@@ -615,7 +618,7 @@ function trowHtml(t,i,d){
 }
 function drawSes(first){
   var d=F.disc;
-  var h='<h3 id="sheetTitle">'+(F.id?"Editar sesión":"Nueva sesión")+"</h3>";
+  var h='<div class="stop"><h3 id="sheetTitle">'+(F.id?"Editar sesión":"Nueva sesión")+'</h3><div class="row"><button class="btn ghost" id="sCancel">Cancelar</button><button class="btn" id="sSave">Guardar</button></div></div>';
   h+='<div><label for="sDate">Día</label><input id="sDate" type="date" value="'+F.date+'" max="'+today()+'"></div>';
   h+='<fieldset style="border:0;padding:0;margin:0"><legend class="lbl">Disciplina</legend><div class="quick" id="discs">'+DISC.map(function(x){return '<button type="button" data-d="'+x.id+'" aria-pressed="'+(x.id===d)+'">'+x.name+"</button>";}).join("")+'</div></fieldset>';
   h+='<div class="mgrp"><h4>Tramos de la sesión</h4><p class="muted" style="margin:0 0 8px">Agregá un tramo por cada parte: por ejemplo, 5 km continuos y después pasadas.</p>'+F.tr.map(function(t,i){return trowHtml(t,i,d);}).join("");
@@ -623,7 +626,6 @@ function drawSes(first){
   h+='<div class="pace" id="pTot"></div></div>';
   h+='<p class="muted" style="margin:0;font-size:13px">'+INT_HINT+"</p>";
   h+='<div><label for="sObs">Observaciones de la sesión (opcional)</label><input id="sObs" type="text" value="'+esc(F.obs)+'" placeholder="Por ejemplo: con calor, en la cinta, en subida"></div>';
-  h+='<div class="row"><button class="btn ghost" id="sCancel">Cancelar</button><button class="btn" id="sSave">Guardar</button></div>';
   if(F.id)h+='<button class="icon-btn" id="sDel" style="align-self:center">Borrar esta sesión</button>';
   var keep=first?0:sheet.scrollTop;
   sheet.innerHTML=h;sheetBg.classList.add("open");sheet.scrollTop=keep;
