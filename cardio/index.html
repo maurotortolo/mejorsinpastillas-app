@@ -90,6 +90,11 @@ td.del{text-align:right}
 /* Guardar y Cancelar siempre a la vista, aunque se desplace el formulario */
 .sheet > .stop{position:sticky;top:0;z-index:3;flex:none;background:var(--card);margin:0 -18px;padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .sheet h3{margin:0;font-size:22px}
+/* Aviso antes de cerrar un formulario con datos sin guardar */
+.ask-bg{position:fixed;inset:0;background:rgba(10,12,25,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:15}
+.ask-bg.open{display:flex}
+.ask{background:var(--card);width:100%;max-width:400px;border-radius:20px;padding:20px 18px;display:flex;flex-direction:column;gap:12px}
+.ask h3{margin:0;font-size:22px}.ask p{margin:0}
 .stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}
 .stepper button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:24px;font-weight:700}
 .stepper input{text-align:center;font-size:28px;font-weight:700;height:52px;font-variant-numeric:tabular-nums}
@@ -184,6 +189,9 @@ i.opt{font-style:normal;color:var(--muted);font-size:13px}
 
 <div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="sheet" id="sheet"></div>
+</div>
+<div class="ask-bg" id="askBg" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askMsg">
+  <div class="ask"><h3 id="askTitle">Todavía no guardaste</h3><p id="askMsg">Si salís ahora, se pierde lo que cargaste.</p><button class="btn" id="askStay">Seguir completando</button><button class="btn ghost" id="askGo">Salir sin guardar</button></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -566,8 +574,20 @@ function render(){
 /* Hoja inferior */
 var sheetBg=document.getElementById("sheetBg"), sheet=document.getElementById("sheet");
 function closeSheet(){sheetBg.classList.remove("open");}
-sheetBg.addEventListener("click",function(e){if(e.target===sheetBg)closeSheet();});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
+/* Si hay datos sin guardar, pregunta antes de salir del formulario (por ejemplo, al tocar afuera sin querer). */
+var askBg=document.getElementById("askBg"), formStart="", askStay=null;
+function formSig(){return JSON.stringify([].map.call(sheet.querySelectorAll("input,textarea,[aria-pressed]"),function(e){return e.hasAttribute("aria-pressed")?e.getAttribute("aria-pressed"):e.value;}));}
+function closeAsk(){askBg.classList.remove("open");if(askStay)askStay();askStay=null;}
+function leaveForm(go,stay){
+  if(!document.getElementById("sSave")||formSig()===formStart){go();return;}
+  askStay=stay||null;askBg.classList.add("open");
+  document.getElementById("askGo").onclick=function(){askStay=null;closeAsk();go();};
+  document.getElementById("askStay").focus();
+}
+document.getElementById("askStay").onclick=closeAsk;
+askBg.addEventListener("click",function(e){if(e.target===askBg)closeAsk();});
+sheetBg.addEventListener("click",function(e){if(e.target===sheetBg)leaveForm(closeSheet);});
+document.addEventListener("keydown",function(e){if(e.key!=="Escape"||!sheetBg.classList.contains("open"))return;if(askBg.classList.contains("open"))closeAsk();else leaveForm(closeSheet);});
 
 function distIn(d,km){return km==null?"":(D(d).dist==="m"?Math.round(km*1000):km);}
 function btnGroup(label,opts,sel,attr){return '<div class="quick seg" role="group" aria-label="'+label+'">'+opts.map(function(x){return '<button type="button" '+attr+' data-v="'+x[0]+'" aria-pressed="'+(sel===x[0])+'">'+x[1]+"</button>";}).join("")+"</div>";}
@@ -639,6 +659,7 @@ function drawSes(first){
     document.getElementById("pTot").textContent=r.min?"Total de la sesión: "+(r.km?distTxt(d,r.km)+" en ":"")+Math.round(r.min)+" min":"";
   }
   sheet.querySelectorAll("input").forEach(function(i){i.addEventListener("input",upd);});upd();
+  if(first)formStart=formSig();
   function act(sel,fn){sheet.querySelectorAll(sel).forEach(function(b){b.onclick=function(){readSes();fn(b);drawSes();};});}
   act("#discs button",function(b){F.disc=b.getAttribute("data-d");});
   act("[data-tt]",function(b){var i=+b.getAttribute("data-tt"),v=b.getAttribute("data-v"),o=F.tr[i];if(o.t===v)return;
