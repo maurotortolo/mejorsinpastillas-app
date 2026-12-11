@@ -296,6 +296,7 @@ function renderMes(){
   var h=topNotices()+demoBanner();
   var sm=suggestedMonth(), done=!!noteOf(sm)||allExIds().some(function(id){return bestIn(id,sm);});
   h+='<button class="btn" id="fillMonth" style="padding:16px;font-size:19px">'+(done?"Revisar ":"Completar ")+monthFull(sm)+'</button>';
+  h+='<button class="btn sec" id="inviteCoach">Mandarle el link a mi entrenador</button>';
   h+='<button class="btn ghost" id="pasteCoach">Pegar marcas de mi entrenador</button>';
   var ms=monthsShown();
   if(!ms.length){
@@ -317,6 +318,7 @@ function renderMes(){
   main.innerHTML=h;
   var sc=main.querySelector(".tscroll");if(sc)sc.scrollLeft=sc.scrollWidth;
   document.getElementById("fillMonth").onclick=function(){openMonth(sm);};
+  document.getElementById("inviteCoach").onclick=inviteCoach;
   document.getElementById("pasteCoach").onclick=openPaste;
   var sd=document.getElementById("sendDoc");if(sd)sd.onclick=sendDoc;
 }
@@ -381,6 +383,21 @@ function openMonth(k){
     });
     save();closeSheet();view="mes";render();toast(storageOK?"Guardado: "+monthFull(k):"No se pudo guardar en este navegador");
   };
+}
+
+/* Mandarle al entrenador el link del modo entrenador. Si todavía no está registrado, se pide su nombre ahí mismo. */
+function inviteCoach(){
+  function go(nm){
+    var first=String(nm||"").trim().split(/\s+/)[0];
+    var txt="Hola"+(first?" "+first:"")+"! Uso la app Mejor Sin Pastillas para registrar mi fuerza. Al terminar cada mes, ¿me cargás mis cargas máximas desde acá y me las mandás por WhatsApp? No hace falta instalar nada ni crear una cuenta:\n"+baseURL()+"#entrenador";
+    location.href="https://wa.me/?text="+encodeURIComponent(txt);
+  }
+  if(S.prof&&!S.demo){go(S.prof);return;}
+  sheet.innerHTML='<h3 id="sheetTitle">Mandarle el link a mi entrenador</h3><p class="muted" style="margin:0">Con este link, tu entrenador o entrenadora carga tus marcas de cada mes desde su teléfono y te las manda por WhatsApp. Se lo mandás una sola vez.</p><div><label for="cName">Nombre y apellido de tu entrenador o entrenadora</label><input id="cName" type="text" autocomplete="off" autocapitalize="words" value="" placeholder="Por ejemplo, Lucía Gómez"></div><div class="row"><button class="btn ghost" id="cNo">Cancelar</button><button class="btn" id="cOk">Abrir WhatsApp</button></div>';
+  sheetBg.classList.add("open");
+  var inp=document.getElementById("cName");try{inp.focus();}catch(e){}
+  document.getElementById("cNo").onclick=closeSheet;
+  document.getElementById("cOk").onclick=function(){var v=inp.value.trim().replace(/\s+/g," ");if(!v){toast("Escribí el nombre de tu entrenador o entrenadora");return;}S.prof=v;save();closeSheet();go(v);};
 }
 
 function patientName(cb){
@@ -478,7 +495,6 @@ function renderMetas(){
 
 function renderMas(){
   var h='<div class="card"><h3>Tus datos</h3><label for="prof">Profesional a cargo del plan</label><input id="prof" type="text" value="'+esc(S.prof||"")+'" placeholder="Nombre de tu entrenador o entrenadora"></div>';
-  h+='<div class="card"><h3>Tu entrenador puede cargar tus marcas</h3><p class="muted" style="margin:0 0 10px">Al terminar cada mes, tu entrenador o entrenadora completa tus cargas máximas desde su teléfono y te las manda por WhatsApp. Tocás el link y quedan guardadas acá. Mandale este link una sola vez para que tenga el modo entrenador.</p><div class="row"><button class="btn" id="inviteCoach">Mandarle el link a mi entrenador</button></div><div class="row" style="margin-top:8px"><button class="btn sec" id="pasteCoach2">Pegar marcas de mi entrenador</button></div></div>';
   h+='<div class="card"><h3>Nombres de tus variantes</h3><p class="muted" style="margin:0 0 10px">Por ejemplo: peso muerto rumano, sentadilla búlgara, remo a un brazo, remo Pendlay o remo con apoyo en banco (seal row).</p>'+
     [["pm2","Otro peso muerto"],["sq2","Otra sentadilla"],["remo","Remo"]].map(function(a){return '<label for="nm_'+a[0]+'">'+a[1]+'</label><input id="nm_'+a[0]+'" data-name="'+a[0]+'" type="text" value="'+esc(S.names[a[0]]||"")+'" style="margin-bottom:10px">';}).join("")+"</div>";
   h+='<div class="card"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px">Tus registros se guardan solo en este teléfono. Si cambiás de teléfono o borrás los datos del navegador, se pierden. Una vez por mes, guardá una copia de seguridad, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bkFile">Guardar copia de seguridad</button></div><div class="row" style="margin-top:8px"><button class="btn sec" id="bkCopy">Copiar como texto</button></div><label for="bkUp" style="margin-top:12px">Para recuperar tus datos, elegí el archivo de tu copia</label><input id="bkUp" type="file" accept=".json,application/json,text/plain"><label for="bkIn" style="margin-top:12px">O pegá acá la copia en texto</label><textarea id="bkIn" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkLoad">Recuperar datos</button></div></div>';
@@ -487,11 +503,6 @@ function renderMas(){
   h+='<footer>Mejor Sin Pastillas · Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
   document.getElementById("prof").onchange=function(e){S.prof=e.target.value;save();toast("Guardado");};
-  document.getElementById("inviteCoach").onclick=function(){
-    var txt="Hola! Uso la app Mejor Sin Pastillas para registrar mi fuerza. Al terminar cada mes, ¿me cargás mis cargas máximas desde acá y me las mandás por WhatsApp? No hace falta instalar nada ni crear una cuenta:\n"+baseURL()+"#entrenador";
-    location.href="https://wa.me/?text="+encodeURIComponent(txt);
-  };
-  document.getElementById("pasteCoach2").onclick=openPaste;
   main.querySelectorAll("[data-name]").forEach(function(i){i.onchange=function(){S.names[i.getAttribute("data-name")]=i.value.trim();save();toast("Guardado");};});
   function backupDone(){S.lastBackup=new Date().toISOString();save();}
   function restoreObj(d){d=migrate(d);confirmSheet("¿Reemplazar tus datos actuales por los de la copia de seguridad?","Recuperar",function(){S=d;S.demo=false;save();render();toast("Datos recuperados");});}
