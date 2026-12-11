@@ -537,7 +537,7 @@ function dayChart(id,title,cur,prev,curDays,prevDays){
   function ser(vals,days,cls,r,who){
     var path="",pen=false,dots="",hits="";
     vals.forEach(function(v,i){
-      if(v==null){pen=false;return;}
+      if(v==null){if(id!=="peso")pen=false;return;}
       path+=(pen?" L":" M")+x(i).toFixed(1)+","+y(v).toFixed(1);pen=true;
       dots+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+r+'" class="'+cls+'"/>';
       hits+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="15" fill="transparent" data-tip="'+DIAS[i]+" "+shortDate(days[i])+" · "+fmtD(id,v)+" ("+who+')"/>';
@@ -721,6 +721,22 @@ main.addEventListener("change",function(e){
   else if((id=t.getAttribute("data-week"))){if(S.demo)S=blank();week(monday(curDay))[id]=parseDec(t.value);save();toast("Guardado");}
 });
 
+/* El peso y los números se guardan mientras se escriben: en iPhone, si se cierra la app sin salir del campo, el evento "change" nunca llega y el dato se perdía. */
+var typeT=null;
+function saveTyping(t){
+  var id,v=parseDec(t.value);
+  if((id=t.getAttribute("data-numin"))){if(id==="peso"&&v!=null&&(v<20||v>350))return;if(v==null&&t.value.trim()!=="")return;setVal(curDay,id,v);}
+  else if((id=t.getAttribute("data-week"))){if(v==null&&t.value.trim()!=="")return;if(S.demo)S=blank();week(monday(curDay))[id]=v;save();}
+}
+main.addEventListener("input",function(e){var t=e.target;if(!t.getAttribute("data-numin")&&!t.getAttribute("data-week"))return;clearTimeout(typeT);typeT=setTimeout(function(){saveTyping(t);},500);});
+function flushTyping(){var a=document.activeElement;clearTimeout(typeT);if(a&&main.contains(a)&&(a.getAttribute("data-numin")||a.getAttribute("data-week")))saveTyping(a);}
+window.addEventListener("pagehide",flushTyping);
+/* Si la app quedó abierta desde ayer, al volver pasa sola al día de hoy (así el peso de hoy no se guarda en el día anterior). */
+var openDay=today();
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"){flushTyping();return;}
+  var t=today();if(t!==openDay){if(curDay===openDay)curDay=t;if(evoWeek===monday(openDay))evoWeek=monday(t);if(curWeek===monday(openDay))curWeek=monday(t);openDay=t;render();}
+});
 function rerender(){var st=main.scrollTop;render();main.scrollTop=st;}
 function render(){
   document.querySelectorAll("nav button").forEach(function(b){if(b.getAttribute("data-view")===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
