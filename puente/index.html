@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25348F">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="El puente">
+<title>El puente entre tus valores y tus hábitos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: un dibujo del puente arriba y debajo un puente por cada valor: "Para mí es muy valioso ser…" → "Cultivar hábitos saludables me ayuda porque…".
+   Los datos son los mismos de Tus valores (msp_valores_v1: dims[i].ser y dims[i].porque). */
+:root{
+  --navy:#25348F; --green:#2F6B5B; --mint:#D6EFE6; --sand:#EFE9DC;
+  --bg:#F5F6FA; --card:#FFFFFF; --ink:#1C2033; --muted:#5D6478; --line:#DDE1EC;
+  --good:#2F6B5B; --warn:#9A6A12; --alert:#B3261E; --alertbg:#FBE9E7;
+  --font:"Carlito", Calibri, "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --navy:#8E9CF0; --green:#7CC9AE; --mint:#1F3A33; --sand:#2B2820;
+    --bg:#11131C; --card:#1A1D2A; --ink:#E9EBF3; --muted:#A3A9BD; --line:#2C3042;
+    --good:#7CC9AE; --warn:#E3B45A; --alert:#F2B8B5; --alertbg:#3A1E1C; color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto}
+header{background:#25348F;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
+header .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;color:#fff;text-decoration:none}
+header h1{margin:2px 0 0;font-size:26px;text-wrap:balance}
+header p{margin:4px 0 0;font-size:14px;opacity:.85}
+main{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
+nav button svg{width:24px;height:24px}
+nav button[aria-current="page"]{color:var(--navy);font-weight:700}
+.banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 8px;font-size:18px}
+.muted{color:var(--muted);font-size:14px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:700}
+.icon-btn{background:none;border:0;color:var(--muted);padding:4px 6px;font-size:14px;text-decoration:underline}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#11131C}}
+.btn.big{padding:16px;font-size:19px;width:100%}
+.btn.sec{background:var(--mint);color:var(--good)}
+.btn.ghost{background:none;color:var(--navy);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > *{flex:1}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,12,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto}
+.sheet h3{margin:0;font-size:22px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:15px}
+.quick button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .quick button[aria-pressed=true]{color:#11131C}}
+.hint{background:var(--mint);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px}
+.alert{background:var(--alertbg);color:var(--ink);border-left:4px solid var(--alert);border-radius:10px;padding:10px 12px;font-size:15px}
+.alert b{color:var(--alert)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stats div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stats b{display:block;font-size:24px;color:var(--green);font-variant-numeric:tabular-nums}
+.stats span{font-size:14px;color:var(--muted)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.ghost{color:var(--navy)}:root:not([data-theme="light"]) .btn.sec{color:var(--good)}}
+.dib{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 10px 8px;--agua:#BFE3F2;--orilla:#DDD6C4;--trazo:#25348F;--arco:#2F6B5B}
+@media (prefers-color-scheme: dark){.dib{--agua:#1D3442;--orilla:#3A3629;--trazo:#8E9CF0;--arco:#7CC9AE}}
+.dib svg{width:100%;height:auto;display:block}
+.pt{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;width:100%;text-align:left;padding:0;display:block}
+.pt .orilla{padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+.pt .orilla.v{background:var(--sand)}
+.pt .orilla.h{background:var(--mint)}
+.pt .orilla small{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+.pt .orilla.h small{color:var(--green)}
+.pt .orilla p{margin:2px 0 0;font-size:17px;overflow-wrap:anywhere;white-space:pre-line}
+.pt .orilla .tx{flex:1;min-width:0}
+.pt .orilla svg{flex:none;width:18px;height:18px;color:var(--navy);margin-top:2px}
+.pt .arco{display:block;width:100%;height:30px;background:var(--card)}
+.pt .vacio{color:var(--navy);font-weight:700;font-size:15px}
+.pt .falta{color:var(--muted);font-style:italic;font-size:15px}
+.num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .num{color:#11131C}}
+details summary{font-weight:700;cursor:pointer}
+details ul{font-size:15px}
+textarea{resize:vertical}
+.sheet .intro{margin:0;font-size:15px;color:var(--muted)}
+.nxt{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:inherit;background:var(--mint);border-radius:14px;padding:14px}
+.nxt b{display:block;color:var(--green)}
+.nxt span{font-size:15px}
+.nxt svg{flex:none;width:22px;height:22px;color:var(--green)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="brand" href="../habitos/">‹ Formando hábitos</a>
+    <h1>El puente entre tus valores y tus hábitos</h1>
+    <p>Por qué cuidar tu salud te acerca a la persona que querés ser.</p>
+  </header>
+  <main id="main"></main>
+</div>
+<div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+/* Comparte la clave de Tus valores: solo escribe ser y porque de cada dimensión, sin tocar el resto. */
+var KEY="msp_valores_v1",WA="5493462306304";
+function blank(){return {v:1,dims:[{},{},{}],lastBackup:null};}
+function migrate(x){if(!x||typeof x!=="object")return blank();if(!x.v)x.v=1;if(!Array.isArray(x.dims))x.dims=[];while(x.dims.length<3)x.dims.push({});x.dims=x.dims.map(function(d){return d||{};});return x;}
+var S;
+function load(){try{S=migrate(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){S=blank();}}
+load();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var toastT;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2400);}
+var main=document.getElementById("main"),sheetBg=document.getElementById("sheetBg"),sheet=document.getElementById("sheet");
+var EJ=[
+  {ser:"un buen padre y esposo",porque:"soy un mejor ejemplo para mis hijos y voy a estar en mejores condiciones para compartir tiempo de calidad con ellos, jugar y viajar."},
+  {ser:"un buen médico",porque:"puedo serlo mucho mejor si soy un ejemplo de buena salud y buenos hábitos."},
+  {ser:"un miembro proactivo de mi comunidad",porque:"sostener buenos hábitos en mi vida me da más fuerza para promover un entorno más saludable."}
+];
+var LAPIZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
+var FLECHA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+/* Dibujo: dos orillas (tus valores y tus hábitos) unidas por un puente de arco */
+var PUENTE='<svg viewBox="0 0 360 150" role="img" aria-label="Un puente une la orilla de tus valores con la de tus hábitos"><path d="M0 112h360v38H0z" fill="var(--agua)"/><path d="M20 128c20-6 40 6 60 0s40 6 60 0M200 136c20-6 40 6 60 0s40 6 60 0" fill="none" stroke="var(--trazo)" stroke-width="2" opacity=".35" stroke-linecap="round"/><path d="M0 74h84l14 76H0z" fill="var(--orilla)"/><path d="M360 74h-84l-14 76h98z" fill="var(--orilla)"/><path d="M84 74c40-46 152-46 192 0" fill="none" stroke="var(--arco)" stroke-width="9" stroke-linecap="round"/><path d="M84 74h192" stroke="var(--trazo)" stroke-width="6" stroke-linecap="round"/><path d="M117 74V52M148 74V40M180 74V36M212 74V40M243 74V52" stroke="var(--arco)" stroke-width="4" stroke-linecap="round"/><text x="42" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="var(--trazo)" font-family="Carlito,Calibri,sans-serif">Tus valores</text><text x="318" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="var(--trazo)" font-family="Carlito,Calibri,sans-serif">Tus hábitos</text><text x="180" y="20" text-anchor="middle" font-size="14" font-style="italic" fill="var(--arco)" font-family="Carlito,Calibri,sans-serif">porque…</text></svg>';
+var ARCO='<svg class="arco" viewBox="0 0 360 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30C90 0 270 0 360 30" fill="none" stroke="var(--green)" stroke-width="3"/><path d="M60 30V19M120 30V11M180 30V8M240 30V11M300 30V19" stroke="var(--green)" stroke-width="2" opacity=".6"/></svg>';
+function render(){
+  load();
+  var nSer=S.dims.filter(function(d){return d.ser;}).length,nP=S.dims.filter(function(d){return d.ser&&d.porque;}).length,h="";
+  h+='<div class="dib">'+PUENTE+"</div>";
+  if(!nP)h+='<div class="banner"><div>Los buenos hábitos apoyan cualquier dirección que elijas: <b>sea lo que sea que valores, una mejor salud te da más energía, más claridad y más tiempo para vivirlo.</b></div><div>Para cada valor, escribí por qué cuidar tu salud te acerca a esa persona que querés ser.</div></div>';
+  if(!nSer)h+='<div class="hint">Todavía no escribiste tus valores. Podés empezar acá mismo, o primero en <a href="../valores/">Tus valores</a>.</div>';
+  S.dims.slice(0,3).forEach(function(d,i){
+    h+='<button class="pt" data-i="'+i+'" aria-label="Editar el puente '+(i+1)+'"><div class="orilla v"><span class="num">'+(i+1)+'</span><div class="tx"><small>Para mí es muy valioso ser…</small>'+(d.ser?"<p>"+esc(d.ser)+"</p>":'<p class="vacio">Tocá para escribir</p>')+"</div>"+LAPIZ+"</div>"+ARCO+
+      '<div class="orilla h"><div class="tx"><small>Siento que cultivar hábitos saludables me ayuda porque…</small>'+(d.porque?"<p>"+esc(d.porque)+"</p>":'<p class="falta">Todavía sin escribir</p>')+"</div></div></button>";});
+  h+='<details class="card"'+(nP?"":" open")+'><summary>La reflexión del Dr. Mauro</summary><ul>'+EJ.map(function(e){return "<li>Para mí es muy valioso <b>ser "+e.ser+"</b>. Siento que cultivar hábitos saludables me ayuda porque "+e.porque+"</li>";}).join("")+"</ul></details>";
+  h+='<a class="nxt" href="../valores/"><span><b>Tus cimientos</b>Volvé a ver tus valores con todos sus detalles.</span>'+FLECHA+"</a>";
+  h+='<div><button class="btn" id="sendDoc" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus valores y tus puentes. Vos decidís si lo mandás.</p></div>';
+  h+='<p class="muted" style="text-align:center;margin:0">Se guarda junto con Tus valores, solo en este teléfono. La copia de seguridad está en Tus valores.</p>';
+  h+="<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>";
+  main.innerHTML=h;
+  main.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){edit(+b.getAttribute("data-i"));};});
+  document.getElementById("sendDoc").onclick=sendDoc;
+}
+function edit(i){
+  load();var d=S.dims[i],e=EJ[i];
+  sheet.innerHTML='<h3 id="sheetTitle">Puente '+(i+1)+'</h3><p class="intro">¿Por qué cuidar tu salud te acerca a la persona que querés ser?</p>'+
+    '<div><label for="pSer">Para mí es muy valioso ser…</label><input id="pSer" type="text" maxlength="70" autocomplete="off" value="'+esc(d.ser)+'" placeholder="Por ejemplo: '+e.ser+'"></div>'+
+    '<div><label for="pPor">Siento que cultivar hábitos saludables me ayuda porque…</label><textarea id="pPor" rows="5" placeholder="Por ejemplo: '+e.porque+'">'+esc(d.porque)+'</textarea></div>'+
+    '<div class="row"><button class="btn ghost" id="eNo">Cancelar</button><button class="btn" id="eOk">Guardar</button></div>';
+  sheetBg.classList.add("open");sheet.scrollTop=0;
+  document.getElementById("eNo").onclick=close;
+  document.getElementById("eOk").onclick=function(){
+    var s=document.getElementById("pSer").value.trim().replace(/^ser\s+/i,""),p=document.getElementById("pPor").value.trim().replace(/^porque\s+/i,"");
+    if(!s&&p){toast("Completá primero el valor, en pocas palabras");return;}
+    load();d=S.dims[i];d.ser=s;d.porque=p;var ok=save();close();render();toast(ok?"Guardado":"No se pudo guardar en este navegador");};
+}
+function sendDoc(){
+  load();var ds=S.dims.slice(0,3).filter(function(d){return d.ser;});
+  if(!ds.length){toast("Escribí al menos un valor para poder enviarlo");return;}
+  var nm=S.name||"";["msp_futuro_v1","msp_planilla_v1","msp_presion_v1","msp_examenes_v1","msp_fuerza_v1","msp_cardio_v1","msp_batallas_v1"].forEach(function(k){if(nm)return;try{var o=JSON.parse(localStorage.getItem(k));if(o&&o.name)nm=o.name;}catch(e){}});
+  sheet.innerHTML='<h3 id="sheetTitle">Enviar a Mauro</h3><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm)+'"></div><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk" style="background:#25D366;color:#fff">Abrir WhatsApp</button></div>';
+  sheetBg.classList.add("open");
+  document.getElementById("pNo").onclick=close;
+  document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");document.getElementById("pName").focus();return;}
+    load();S.name=v;save();close();
+    var L=["*El puente entre mis valores y mis hábitos · Mejor Sin Pastillas*","Paciente: "+v,""];
+    ds.forEach(function(d,i){L.push("*"+(i+1)+". Para mí es muy valioso ser "+d.ser+"*");L.push(d.porque?"Siento que cultivar hábitos saludables me ayuda porque "+d.porque:"(Todavía sin escribir el porqué)");L.push("");});
+    location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(L.join("\n").trim());};
+}
+function close(){sheetBg.classList.remove("open");}
+sheetBg.addEventListener("click",function(e){if(e.target===sheetBg&&!sheet.querySelector("textarea"))close();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!sheetBg.classList.contains("open"))render();});
+render();
+if("serviceWorker" in navigator){try{
+  /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
+  var swHad=!!navigator.serviceWorker.controller,swNew=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swHad)swNew=true;});
+  navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(function(reg){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(swNew){location.reload();return;}try{reg.update();}catch(e){}});
+  }).catch(function(){});
+}catch(e){}}
+})();
+</script>
+<script src="../dictado.js"></script>
+</body>
+</html>

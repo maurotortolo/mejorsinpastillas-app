@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25348F">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tu yo futuro">
+<title>Conectate con tu yo futuro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: una línea de tiempo con cuatro paradas (un año, diez años, los últimos diez años, tu lápida). Cada parada se toca para escribir. */
+:root{
+  --navy:#25348F; --green:#2F6B5B; --mint:#D6EFE6; --sand:#EFE9DC;
+  --bg:#F5F6FA; --card:#FFFFFF; --ink:#1C2033; --muted:#5D6478; --line:#DDE1EC;
+  --good:#2F6B5B; --warn:#9A6A12; --alert:#B3261E; --alertbg:#FBE9E7;
+  --font:"Carlito", Calibri, "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --navy:#8E9CF0; --green:#7CC9AE; --mint:#1F3A33; --sand:#2B2820;
+    --bg:#11131C; --card:#1A1D2A; --ink:#E9EBF3; --muted:#A3A9BD; --line:#2C3042;
+    --good:#7CC9AE; --warn:#E3B45A; --alert:#F2B8B5; --alertbg:#3A1E1C; color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto}
+header{background:#25348F;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
+header .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;color:#fff;text-decoration:none}
+header h1{margin:2px 0 0;font-size:26px;text-wrap:balance}
+header p{margin:4px 0 0;font-size:14px;opacity:.85}
+main{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
+nav button svg{width:24px;height:24px}
+nav button[aria-current="page"]{color:var(--navy);font-weight:700}
+.banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 8px;font-size:18px}
+.muted{color:var(--muted);font-size:14px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:700}
+.icon-btn{background:none;border:0;color:var(--muted);padding:4px 6px;font-size:14px;text-decoration:underline}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#11131C}}
+.btn.big{padding:16px;font-size:19px;width:100%}
+.btn.sec{background:var(--mint);color:var(--good)}
+.btn.ghost{background:none;color:var(--navy);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > *{flex:1}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,12,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto}
+.sheet h3{margin:0;font-size:22px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:15px}
+.quick button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .quick button[aria-pressed=true]{color:#11131C}}
+.hint{background:var(--mint);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px}
+.alert{background:var(--alertbg);color:var(--ink);border-left:4px solid var(--alert);border-radius:10px;padding:10px 12px;font-size:15px}
+.alert b{color:var(--alert)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stats div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stats b{display:block;font-size:24px;color:var(--green);font-variant-numeric:tabular-nums}
+.stats span{font-size:14px;color:var(--muted)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.ghost{color:var(--navy)}:root:not([data-theme="light"]) .btn.sec{color:var(--good)}}
+.tl{position:relative;display:flex;flex-direction:column;gap:14px;padding-left:30px}
+.tl::before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:3px;border-radius:2px;background:linear-gradient(var(--navy),var(--green))}
+.hoy{position:relative;font-size:14px;font-weight:700;color:var(--navy);margin:0}
+.hoy::before{content:"";position:absolute;left:-25px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--navy)}
+.st{position:relative;display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.st .n{position:absolute;left:-31px;top:12px;width:25px;height:25px;border-radius:50%;background:var(--green);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center;border:3px solid var(--bg)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .st .n{color:#11131C}}
+.st .n.vac{background:var(--card);color:var(--muted);border-color:var(--line)}
+.st h3{margin:0;font-size:19px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.st h3 svg{flex:none;width:18px;height:18px;color:var(--navy)}
+.st .q{margin:2px 0 0;color:var(--muted);font-size:15px}
+.st .a{margin:10px 0 0;display:flex;flex-direction:column;gap:8px}
+.st .a p{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.st .a small{display:block;color:var(--green);font-weight:700;font-size:13px}
+.st .f{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.st .vacio{margin:10px 0 0;color:var(--navy);font-weight:700;font-size:15px}
+.carta{background:var(--sand);border-radius:10px;padding:12px 14px;font-style:italic}
+.lapidas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.lap{display:flex;flex-direction:column;align-items:center}
+.lap .pie{font-size:13px;font-weight:700;text-align:center;margin-bottom:6px;min-height:34px;display:flex;align-items:flex-end;justify-content:center;line-height:1.2}
+.lap .pie.mal{color:var(--muted)}.lap .pie.bien{color:var(--green)}
+.piedra{width:100%;min-height:150px;border-radius:70px 70px 6px 6px;padding:30px 10px 14px;text-align:center;font-size:14px;line-height:1.3;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere;border:3px solid}
+.piedra.mal{background:#E4E6EC;border-color:#A9AEBD;color:#4A5063}
+.piedra.bien{background:var(--mint);border-color:var(--green);color:var(--ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .piedra.mal{background:#2A2D3A;border-color:#555B70;color:#C5C9D6}}
+.piedra i{color:var(--muted)}
+.suelo{width:100%;height:8px;border-radius:4px;background:var(--base,#DDD6C4);margin-top:-3px}
+@media (prefers-color-scheme: dark){.suelo{background:#3A3629}}
+.faro{text-align:center;font-size:19px;font-weight:700;font-style:italic;margin:0;text-wrap:balance}
+details summary{font-weight:700;cursor:pointer}
+details ul{font-size:15px}
+textarea{resize:vertical}
+.sheet .intro{margin:0;font-size:15px;color:var(--muted)}
+.sheet .ej{font-size:14px;color:var(--muted);font-style:italic;margin:4px 0 0}
+.nxt{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:inherit;background:var(--mint);border-radius:14px;padding:14px}
+.nxt b{display:block;color:var(--green)}
+.nxt span{font-size:15px}
+.nxt svg{flex:none;width:22px;height:22px;color:var(--green)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="brand" href="../habitos/">‹ Formando hábitos</a>
+    <h1>Conectate con tu yo futuro</h1>
+    <p>Imaginá tu vida con tus nuevos hábitos sostenidos en el tiempo.</p>
+  </header>
+  <main id="main"></main>
+</div>
+<div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+/* sc: un objeto por escenario (uno, diez, ultimos, lapida), con sus respuestas y f = fecha de la última edición. */
+var KEY="msp_futuro_v1",WA="5493462306304";
+var SC=[
+ {k:"uno",t:"Dentro de un año",q:"¿Cómo te sentís? ¿Cómo te ves?",
+  f:[{k:"siente",l:"¿Cómo te sentís? ¿Cómo te ves?",ph:"Por ejemplo: Me siento con más energía y de mejor ánimo. Me veo más fuerte, más ágil y más liviano."},
+     {k:"cambio",l:"¿Qué cambió en tu vida familiar, de pareja, social y laboral?",ph:"Por ejemplo: Tengo más paciencia en casa, salimos a caminar en pareja los fines de semana y rindo mejor en el trabajo."},
+     {k:"puede",l:"¿Qué podés hacer que hoy no podés?",ph:"Por ejemplo: Subir tres pisos por escalera sin agitarme y jugar a la pelota con mis hijos."}]},
+ {k:"diez",t:"Dentro de diez años",q:"Todo sigue muy bien. ¿Qué te dirías? Escribí una carta breve a tu yo futuro.",
+  f:[{k:"nombre",l:"Querida/o…",ph:"Tu nombre",short:true},
+     {k:"carta",l:"Tu carta",ph:"Por ejemplo: Te escribo desde hoy, cuando empecé a cuidarme en serio. Gracias por no aflojar en los días difíciles…",rows:8}]},
+ {k:"ultimos",t:"Los últimos diez años de tu vida",q:"¿Qué te gustaría poder hacer? ¿Qué te gustaría evitar?",
+  f:[{k:"hacer",l:"¿Qué te gustaría poder hacer?",ph:"Por ejemplo: Viajar, caminar por la montaña, alzar a mis nietos y valerme por mí mismo."},
+     {k:"evitar",l:"¿Qué te gustaría evitar que ocurra?",ph:"Por ejemplo: Depender de otros para moverme, vivir con dolor o tomar muchas pastillas."}]},
+ {k:"lapida",t:"Diseñá tu propia lápida",q:"Pensá en cómo te gustaría ser recordado.",
+  intro:"Puede sonar fuerte, pero es uno de los ejercicios más reveladores. Pensá en cómo te gustaría ser recordado y escribí cada epitafio.",
+  f:[{k:"l1",l:"Lápida 1. La que te toca si vivís sin tener en cuenta tus valores.",ej:"Ejemplo: “Mauro Tortolo. Siguió siempre sus impulsos y preferencias, sin importar su bienestar ni el de su entorno.”",rows:3},
+     {k:"l2",l:"Lápida 2. La que tendrías si vivís una vida orientada a tus valores. En un mundo ideal, ¿qué te gustaría que diga?",ej:"Ejemplo: “Mauro Tortolo. Justo y atento consigo y con su entorno. Practicó y ayudó a difundir la mirada sistémica de la salud.”",rows:3}]}
+];
+function blank(){return {v:1,sc:{},lastBackup:null};}
+function migrate(x){if(!x||typeof x!=="object")x=blank();if(!x.v)x.v=1;if(!x.sc||typeof x.sc!=="object")x.sc={};SC.forEach(function(s){if(!x.sc[s.k]||typeof x.sc[s.k]!=="object")x.sc[s.k]={};});return x;}
+var S;try{S=migrate(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){S=blank();S=migrate(S);}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch(e){return false;}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+var toastT;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2400);}
+var MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fecha(s){if(!s)return "";var p=s.split("-");return (+p[2])+" de "+MESES[+p[1]-1]+" de "+p[0];}
+function has(s){var d=S.sc[s.k];return s.f.some(function(f){return !f.short&&d[f.k];});}
+var main=document.getElementById("main"),sheetBg=document.getElementById("sheetBg"),sheet=document.getElementById("sheet");
+var LAPIZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
+var FLECHA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+function answers(s){
+  var d=S.sc[s.k];
+  if(s.k==="diez")return '<div class="carta"><p>'+(d.nombre?"Querida/o "+esc(d.nombre)+":\n":"")+esc(d.carta)+"</p></div>";
+  if(s.k==="lapida")return "";
+  return s.f.filter(function(f){return d[f.k];}).map(function(f){return "<p><small>"+esc(f.l)+"</small>"+esc(d[f.k])+"</p>";}).join("");
+}
+function lapidas(){
+  var d=S.sc.lapida;
+  function one(cls,pie,txt){return '<div class="lap"><div class="pie '+cls+'">'+pie+'</div><div class="piedra '+cls+'">'+(txt?esc(txt):"<i>Tocá para escribir</i>")+'</div><div class="suelo"></div></div>';}
+  return '<div class="lapidas">'+one("mal","Sin tener en cuenta tus valores",d.l1)+one("bien","Orientada a tus valores",d.l2)+"</div>";
+}
+function render(){
+  var n=SC.filter(has).length,h="";
+  if(!n)h+='<div class="banner"><div>Otra forma de aclarar tus valores es <b>conectarte con tu futuro de un modo optimista</b>. Imaginá que las condiciones son las ideales y que tus nuevos hábitos se sostienen en el tiempo.</div><div>No es obligatorio y no tenés que mostrárselo a nadie: es para vos. Tocá cada parada para escribir.</div></div>';
+  else if(n===4)h+='<div class="hint">Volvé a leerlo cuando te cueste sostener un hábito: tu yo futuro te está esperando.</div>';
+  h+='<div class="tl"><p class="hoy">Hoy</p>';
+  SC.forEach(function(s,i){var d=S.sc[s.k],ok=has(s);
+    h+='<button class="st" data-k="'+s.k+'" aria-label="'+(ok?"Editar":"Escribir")+": "+esc(s.t)+'"><span class="n'+(ok?"":" vac")+'">'+(i+1)+"</span><h3>"+esc(s.t)+LAPIZ+'</h3><p class="q">'+esc(s.q)+"</p>";
+    if(s.k==="lapida")h+=lapidas();
+    else if(ok)h+='<div class="a">'+answers(s)+"</div>";
+    else h+='<p class="vacio">Tocá para escribir</p>';
+    if(ok&&d.f)h+='<p class="f">Escrito el '+fecha(d.f)+"</p>";
+    h+="</button>";});
+  h+="</div>";
+  h+='<a class="nxt" href="../valores/"><span><b>Con este faro encendido…</b>escribí quién querés ser en Tus valores.</span>'+FLECHA+"</a>";
+  h+='<div><button class="btn" id="sendDoc" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega lo que escribiste. Vos decidís si lo mandás.</p></div>';
+  h+='<details class="card"><summary>Copia de seguridad</summary><p class="muted">Lo que escribís se guarda solo en este teléfono. Guardá una copia por si lo cambiás.</p><div class="row"><button class="btn sec" id="bk">Guardar copia</button></div><div style="margin-top:12px"><label for="bkUp">Recuperar desde un archivo</label><input id="bkUp" type="file" accept="application/json,.json"></div></details>';
+  h+='<p class="muted" style="text-align:center;margin:0">Del libro: <i>La mejor motivación</i> y <i>Descubrí tus valores</i>.</p>';
+  h+="<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>";
+  main.innerHTML=h;
+  main.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){edit(b.getAttribute("data-k"));};});
+  document.getElementById("bk").onclick=backup;
+  document.getElementById("sendDoc").onclick=sendDoc;
+  document.getElementById("bkUp").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var d;try{var o=JSON.parse(r.result);d=o.datos||o;if(!d.sc||typeof d.sc!=="object")throw 0;}catch(x){toast("Ese archivo no es una copia de Tu yo futuro.");return;}
+    sheet.innerHTML='<h3 id="sheetTitle">Recuperar</h3><p style="margin:0">¿Reemplazar lo que escribiste por lo de la copia?</p><div class="row"><button class="btn ghost" id="no">Cancelar</button><button class="btn" id="si">Recuperar</button></div>';sheetBg.classList.add("open");
+    document.getElementById("no").onclick=close;document.getElementById("si").onclick=function(){S=migrate(d);save();close();render();toast("Recuperado");};};r.readAsText(f);};
+}
+function edit(k){
+  var s=SC.filter(function(x){return x.k===k;})[0],d=S.sc[k];
+  var h='<h3 id="sheetTitle">'+esc(s.t)+"</h3>";
+  if(s.k==="diez"||s.intro)h+='<p class="intro">'+esc(s.intro||s.q)+"</p>";
+  s.f.forEach(function(f){
+    if(f.short)h+='<div><label for="f_'+f.k+'">'+esc(f.l)+'</label><input id="f_'+f.k+'" type="text" maxlength="30" autocomplete="off" value="'+esc(d[f.k]||"")+'" placeholder="'+esc(f.ph)+'"></div>';
+    else h+='<div><label for="f_'+f.k+'">'+esc(f.l)+'</label>'+(f.ej?'<p class="ej">'+esc(f.ej)+"</p>":"")+'<textarea id="f_'+f.k+'" rows="'+(f.rows||4)+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':"")+">"+esc(d[f.k]||"")+"</textarea></div>";});
+  h+='<div class="row"><button class="btn ghost" id="eNo">Cancelar</button><button class="btn" id="eOk">Guardar</button></div>';
+  sheet.innerHTML=h;sheetBg.classList.add("open");sheet.scrollTop=0;
+  document.getElementById("eNo").onclick=close;
+  document.getElementById("eOk").onclick=function(){
+    var ch=false;s.f.forEach(function(f){var v=document.getElementById("f_"+f.k).value.trim();if((d[f.k]||"")!==v)ch=true;d[f.k]=v;});
+    if(ch)d.f=ds(new Date());var ok=save();close();render();toast(ok?"Guardado":"No se pudo guardar en este navegador");};
+}
+function backup(){
+  var data=JSON.stringify({app:"msp-futuro",datos:S}),name="mi-yo-futuro-copia.json";
+  try{var file=new File([data],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Copia de seguridad · Tu yo futuro"}).then(function(){S.lastBackup=ds(new Date());save();toast("Copia guardada");},function(){});return;}}catch(e){}
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();S.lastBackup=ds(new Date());save();toast("Copia descargada");
+}
+function sendDoc(){
+  if(!SC.some(has)){toast("Escribí al menos una parada para poder enviarla");return;}
+  var nm=S.name||"";["msp_valores_v1","msp_planilla_v1","msp_presion_v1","msp_fuerza_v1","msp_cardio_v1","msp_batallas_v1","msp_examenes_v1"].forEach(function(k){if(nm)return;try{var o=JSON.parse(localStorage.getItem(k));if(o&&o.name)nm=o.name;}catch(e){}});
+  sheet.innerHTML='<h3 id="sheetTitle">Enviar a Mauro</h3><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm)+'"></div><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk" style="background:#25D366;color:#fff">Abrir WhatsApp</button></div>';
+  sheetBg.classList.add("open");
+  document.getElementById("pNo").onclick=close;
+  document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");document.getElementById("pName").focus();return;}
+    S.name=v;save();close();
+    var L=["*Mi yo futuro · Mejor Sin Pastillas*","Paciente: "+v,""];
+    SC.forEach(function(s,i){if(!has(s))return;var d=S.sc[s.k];L.push("*"+(i+1)+". "+s.t+"*");
+      if(s.k==="diez"){if(d.nombre)L.push("Querida/o "+d.nombre+":");L.push(d.carta);}
+      else if(s.k==="lapida"){if(d.l1)L.push("Sin tener en cuenta mis valores: "+d.l1);if(d.l2)L.push("Orientada a mis valores: "+d.l2);}
+      else s.f.forEach(function(f){if(d[f.k])L.push("_"+f.l+"_ "+d[f.k]);});
+      L.push("");});
+    location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(L.join("\n").trim());};
+}
+function close(){sheetBg.classList.remove("open");}
+sheetBg.addEventListener("click",function(e){if(e.target===sheetBg&&!sheet.querySelector("textarea"))close();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+render();
+if("serviceWorker" in navigator){try{
+  /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
+  var swHad=!!navigator.serviceWorker.controller,swNew=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(swHad)swNew=true;});
+  navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).then(function(reg){
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible")return;if(swNew){location.reload();return;}try{reg.update();}catch(e){}});
+  }).catch(function(){});
+}catch(e){}}
+})();
+</script>
+<script src="../dictado.js"></script>
+</body>
+</html>

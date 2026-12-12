@@ -48,9 +48,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
   <p>Estrategias para integrar nuevos hábitos a tu vida.</p>
 </header>
 <main>
+  <a class="tool" href="../futuro/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 21l1-12h2l1 12z"/><path d="M9.5 9h5M10.5 6.5h3V9h-3zM12 4.5v2M10.6 15h2.8"/><path d="M15.5 6.5 21 4.5M15.5 8.5 21 10.5M8.5 6.5 3 4.5M8.5 8.5 3 10.5" opacity=".7"/><path d="M5 21h14"/></svg></span>
+    <span><b>Conectate con tu yo futuro</b><span class="d">Imaginá tu vida con tus nuevos hábitos sostenidos en el tiempo.</span><span class="last" id="lastF"></span></span>
+  </a>
   <a class="tool" href="../valores/">
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5M5.5 9v6.5M18.5 9v6.5M10 15.5v-4h4v4"/><path d="M3.5 15.5h17v4.5h-17z"/></svg></span>
     <span><b>Tus valores</b><span class="d">Los cimientos de tu casa: qué persona querés ser.</span><span class="last" id="lastV"></span></span>
+  </a>
+  <a class="tool" href="../puente/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15h20M4 15c2.5-6 13.5-6 16 0M8 15v-3.5M12 15v-5M16 15v-3.5M2 19c2-1 4 1 6 0s4 1 6 0 4 1 6 0"/></svg></span>
+    <span><b>El puente entre tus valores y tus hábitos</b><span class="d">Por qué cuidar tu salud te acerca a la persona que querés ser.</span><span class="last" id="lastP"></span></span>
+  </a>
+  <a class="tool" href="../consolas/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M10 4v16M15 4v16M20 4v16"/><rect x="3" y="12" width="4" height="3" rx="1" fill="currentColor"/><rect x="8" y="7" width="4" height="3" rx="1" fill="currentColor"/><rect x="13" y="14" width="4" height="3" rx="1" fill="currentColor"/><rect x="18" y="9" width="4" height="3" rx="1" fill="currentColor"/></svg></span>
+    <span><b>Tus consolas</b><span class="d">Tu punto de partida en los cinco pilares y cómo van cambiando.</span><span class="last" id="lastC"></span></span>
   </a>
   <a class="tool" href="../batallas/">
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="14.5" r="4.5"/><path d="M3.6 11.4 3.2 7.5l3 2.6M10.4 11.4l.4-3.9-3 2.6"/><circle cx="17.5" cy="14.5" r="4.5"/><ellipse cx="17.5" cy="6.8" rx="3" ry="1.2"/><path d="M5.2 16.8c1-.9 2.6-.9 3.6 0M15.7 15.8c1 .9 2.6.9 3.6 0"/></svg></span>
@@ -64,7 +76,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
 (function(){
 function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}}
 var V=ld("msp_valores_v1"),n=V&&V.dims?V.dims.filter(function(d){return d&&d.ser;}).length:0;
-document.getElementById("lastV").textContent=n===3?"Tus cimientos están completos":n?"Escribiste "+n+" de 3":"Empezá por acá";
+document.getElementById("lastV").textContent=n===3?"Tus cimientos están completos":n?"Escribiste "+n+" de 3":"";
+var F=ld("msp_futuro_v1"),nf=0;if(F&&F.sc)["uno","diez","ultimos","lapida"].forEach(function(k){var d=F.sc[k]||{};if(Object.keys(d).some(function(x){return x!=="f"&&x!=="nombre"&&d[x];}))nf++;});
+document.getElementById("lastF").textContent=nf===4?"Tus cuatro escenarios están escritos":nf?"Escribiste "+nf+" de 4":"Empezá por acá";
+var np=V&&V.dims?V.dims.filter(function(d){return d&&d.ser&&d.porque;}).length:0;
+document.getElementById("lastP").textContent=np===3?"Tus tres puentes están construidos":np?"Construiste "+np+" de 3":"";
+var C=ld("msp_consolas_v1"),lc=document.getElementById("lastC");
+if(!C||!C.ini)lc.textContent="Completá tu consola inicial";
+else{var lf=C.act&&C.act.length?C.act[C.act.length-1].f:C.ini.f,p=lf.split("-"),dd=Math.floor((new Date()-new Date(+p[0],+p[1]-1,+p[2]))/864e5);lc.textContent=dd>92?"Te toca completar tu consola actual":dd>=30?"Ya podés completar tu consola actual":C.act&&C.act.length?"Última consola: hace "+dd+(dd===1?" día":" días"):"Punto de partida guardado";}
 var B=ld("msp_batallas_v1"),el=document.getElementById("lastB");
 if(B&&B.cur){el.textContent="Tenés una batalla en curso";return;}
 if(!B||B.demo||!B.regs||!B.regs.length)return;
