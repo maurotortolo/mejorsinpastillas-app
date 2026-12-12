@@ -46,6 +46,9 @@ nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-dire
 nav button svg{width:24px;height:24px}
 nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.bkline{display:block;width:100%;background:var(--sand);border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
+.bkline::after{content:"›";float:right;font-size:18px;line-height:1}
+.card.flash{outline:3px solid var(--green);outline-offset:2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .card h3{margin:0 0 8px;font-size:18px}
 .muted{color:var(--muted);font-size:14px}
@@ -259,7 +262,7 @@ function notices(){
   if(S.demo)return '<div class="banner"><div><b>Estás viendo un ejemplo</b> de seis semanas. Cuando registres tu primera batalla, el ejemplo se borra solo.</div><div><button class="btn" id="exitDemo">Salir del ejemplo</button></div></div>';
   var h="";
   if(isIOS()&&!standalone()&&!S.hideIOS)h+='<div class="banner"><div><b>Instalala en tu iPhone.</b> Tocá el botón Compartir de Safari y elegí <b>Agregar a pantalla de inicio</b>. Si no la instalás, el iPhone puede borrar tus registros cuando pasan unos días sin usarla.</div><div><button class="btn ghost" id="hideIOS">Entendido</button></div></div>';
-  if(S.regs.length>=10&&(!S.lastBackup||Date.now()-new Date(S.lastBackup).getTime()>30*864e5))h+='<div class="banner"><div><b>Hacé una copia de seguridad.</b> Si cambiás de teléfono, te va a permitir recuperar tus registros.</div><div><button class="btn" id="goBackup">Ir a la copia</button></div></div>';
+  if(S.regs.length>=10&&(!S.lastBackup||Date.now()-new Date(S.lastBackup).getTime()>30*864e5))h+='<button class="bkline" id="goBackup">Hacé una copia de seguridad</button>';
   return h;
 }
 function chips(g,items,sel,multi){return '<div class="quick" role="group" data-g="'+g+'">'+items.map(function(o){var v=o.id||o,l=o.l||o;return '<button type="button" data-v="'+esc(v)+'" aria-pressed="'+(multi?sel.indexOf(v)>=0:sel===v)+'">'+esc(l)+"</button>";}).join("")+"</div>";}
@@ -484,7 +487,7 @@ function renderMas(){
     '<div><label for="mL">Un logro que te dé orgullo: “Si pude…”</label><input id="mL" type="text" autocomplete="off" value="'+esc(S.logro)+'" placeholder="ir tres meses seguidos al gimnasio"></div>'+
     '<div><label for="mA">Alguien que admires</label><input id="mA" type="text" autocomplete="off" value="'+esc(S.admiro)+'"></div></div>';
   h+='<h4 class="g">Técnicas de pensamiento</h4><div class="lista">'+TP.map(lib).join("")+'</div><h4 class="g">Técnicas de acción</h4><div class="lista">'+TA.map(lib).join("")+"</div>";
-  h+='<div class="card"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px">Tus batallas se guardan solo en este teléfono. Una vez por mes, guardá una copia.</p><div class="row"><button class="btn" id="bk">Guardar copia de seguridad</button></div><div style="margin-top:12px"><label for="bkUp">Recuperar desde un archivo</label><input id="bkUp" type="file" accept="application/json,.json"></div></div>';
+  h+='<div class="card" id="bkCard"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px"><b>¿Por qué es importante?</b> Tus batallas se guardan solo en este teléfono: no hay una cuenta ni una nube que los respalde. Si cambiás o perdés el teléfono, o se borran los datos del navegador, se pierden. Una vez por mes, guardá una copia, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bk">Guardar copia de seguridad</button></div><div style="margin-top:12px"><label for="bkUp">Recuperar desde un archivo</label><input id="bkUp" type="file" accept="application/json,.json"></div></div>';
   h+='<div class="card"><h3>Importante</h3><p class="muted" style="margin:0">Esta app no reemplaza la indicación de tu médico. Si la comida te genera mucho malestar, o alternás restricciones con atracones, hablalo con tu médico: hay ayuda específica para eso.</p></div>';
   h+='<div class="card"><h3>Borrar todo</h3><p class="muted" style="margin:0 0 10px">Elimina todas tus batallas y tus recursos de este teléfono.</p><button class="btn ghost" id="wipe">Borrar todas mis batallas</button></div><footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
@@ -518,7 +521,7 @@ function render(){
   if($("seeDemo"))$("seeDemo").onclick=function(){S=demoKeep(demo());save();view="evolucion";render();};
   if($("exitDemo"))$("exitDemo").onclick=function(){S=demoKeep(blank());save();view="batalla";render();};
   if($("hideIOS"))$("hideIOS").onclick=function(){S.hideIOS=true;save();render();};
-  if($("goBackup"))$("goBackup").onclick=function(){view="mas";render();$("bk").scrollIntoView({block:"center"});};
+  if($("goBackup"))$("goBackup").onclick=function(){view="mas";render();var bc=document.getElementById("bkCard");if(bc){bc.scrollIntoView({block:"start"});bc.classList.add("flash");setTimeout(function(){bc.classList.remove("flash");},2500);}};
   main.scrollTop=0;
 }
 /* El ejemplo no borra los recursos que la persona ya escribió */

@@ -46,6 +46,9 @@ nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-dire
 nav button svg{width:24px;height:24px}
 nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.bkline{display:block;width:100%;background:var(--sand);border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
+.bkline::after{content:"›";float:right;font-size:18px;line-height:1}
+.card.flash{outline:3px solid var(--green);outline-offset:2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .card h3{margin:0 0 8px;font-size:18px}
 .muted{color:var(--muted);font-size:14px}
@@ -219,7 +222,7 @@ function topNotices(){
   var h="";
   if(S.demo)return '<div class="banner"><div><b>Estás viendo un ejemplo</b> de seis semanas. Cuando anotes tu primera medición, el ejemplo se borra solo.</div><div><button class="btn" id="exitDemo">Salir del ejemplo</button></div></div>';
   if(isIOS()&&!standalone()&&!S.hideIOS){h+='<div class="banner"><div><b>Instalala en tu iPhone.</b> Tocá el botón Compartir de Safari y elegí <b>Agregar a pantalla de inicio</b>. Así tus registros quedan guardados. Si no la instalás, el iPhone puede borrarlos cuando pasan unos días sin usarla.</div><div><button class="btn ghost" id="hideIOS">Entendido</button></div></div>';}
-  if(S.regs.length>=10){var lb=S.lastBackup?new Date(S.lastBackup):null;var days=lb?(Date.now()-lb.getTime())/864e5:999;if(days>30)h+='<div class="banner"><div><b>Hacé una copia de seguridad.</b> '+(lb?"Pasó más de un mes desde la última.":"Todavía no hiciste ninguna.")+' Si cambiás de teléfono, te va a permitir recuperar tus registros.</div><div><button class="btn" id="goBackup">Hacer copia ahora</button></div></div>';}
+  if(S.regs.length>=10){var lb=S.lastBackup?new Date(S.lastBackup):null;var days=lb?(Date.now()-lb.getTime())/864e5:999;if(days>30)h+='<button class="bkline" id="goBackup">Hacé una copia de seguridad</button>';}
   return h;
 }
 function howHTML(open){return '<details class="card"'+(open?" open":"")+'><summary>¿Cómo medirla?</summary><ul>'+HOW.map(function(t){return "<li>"+t+"</li>";}).join("")+"</ul></details>";}
@@ -382,7 +385,7 @@ function pesoCard(wk){
 function renderMas(){
   var h='<div class="card"><h3>Mi objetivo</h3><p class="muted" style="margin:0 0 10px">Si tu médico te indicó un valor objetivo, anotalo acá. Aparece como una línea punteada en los gráficos.</p><div class="row"><div><label for="gS">Máxima menor a</label><input id="gS" type="number" inputmode="numeric" value="'+esc(S.goal.s)+'" placeholder="Por ejemplo, 130"></div><div><label for="gD">Mínima menor a</label><input id="gD" type="number" inputmode="numeric" value="'+esc(S.goal.d)+'" placeholder="Por ejemplo, 80"></div></div></div>';
   h+=howHTML(true);
-  h+='<div class="card"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px">Tus registros se guardan solo en este teléfono. Si cambiás de teléfono o borrás los datos del navegador, se pierden. Una vez por mes, guardá una copia de seguridad, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bkFile">Guardar copia de seguridad</button></div><div style="margin-top:12px"><label for="bkUp">Recuperar desde un archivo</label><input id="bkUp" type="file" accept="application/json,.json"></div><details style="margin-top:12px"><summary class="muted" style="font-size:14px;font-weight:400">Otra forma: copiar como texto</summary><div class="row" style="margin-top:8px"><button class="btn sec" id="bkCopy">Copiar como texto</button></div><label for="bkIn" style="margin-top:10px">Pegá acá una copia en texto para recuperarla</label><textarea id="bkIn" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkLoad">Recuperar</button></div></details></div>';
+  h+='<div class="card" id="bkCard"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px"><b>¿Por qué es importante?</b> Tus registros se guardan solo en este teléfono: no hay una cuenta ni una nube que los respalde. Si cambiás o perdés el teléfono, o se borran los datos del navegador, se pierden. Una vez por mes, guardá una copia, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bkFile">Guardar copia de seguridad</button></div><div style="margin-top:12px"><label for="bkUp">Recuperar desde un archivo</label><input id="bkUp" type="file" accept="application/json,.json"></div><details style="margin-top:12px"><summary class="muted" style="font-size:14px;font-weight:400">Otra forma: copiar como texto</summary><div class="row" style="margin-top:8px"><button class="btn sec" id="bkCopy">Copiar como texto</button></div><label for="bkIn" style="margin-top:10px">Pegá acá una copia en texto para recuperarla</label><textarea id="bkIn" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkLoad">Recuperar</button></div></details></div>';
   h+='<div class="card"><h3>Antes de empezar</h3><p class="muted" style="margin:0">Esta app es una ayuda para registrar tu presión y no reemplaza la indicación de tu médico. Si tomás medicación para la presión, no la modifiques ni la suspendas por tu cuenta: al cambiar la alimentación o empezar a entrenar, a veces hay que ajustar las dosis enseguida.</p></div>';
   h+='<div class="card"><h3>Borrar todo</h3><p class="muted" style="margin:0 0 10px">Elimina todas tus mediciones de presión de este teléfono.</p><button class="btn ghost" id="wipe">Borrar todas mis mediciones</button></div>';
   h+='<footer>Mejor Sin Pastillas · Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
@@ -416,7 +419,7 @@ function render(){
   document.getElementById("subtitle").textContent={anotar:"Anotá cada medición con su fecha y hora.",registros:"Tus mediciones, como en la tabla del cuaderno.",evolucion:"Cómo cambia tu presión semana a semana.",mas:"Objetivo, cómo medirla y copia de seguridad."}[view];
   if(view==="anotar")renderAnotar();else if(view==="registros")renderRegistros();else if(view==="evolucion")renderEvolucion();else renderMas();
   var hi=document.getElementById("hideIOS");if(hi)hi.onclick=function(){S.hideIOS=true;save();render();};
-  var gb=document.getElementById("goBackup");if(gb)gb.onclick=function(){view="mas";render();};
+  var gb=document.getElementById("goBackup");if(gb)gb.onclick=function(){view="mas";render();var bc=document.getElementById("bkCard");if(bc){bc.scrollIntoView({block:"start"});bc.classList.add("flash");setTimeout(function(){bc.classList.remove("flash");},2500);}};
   var sd=document.getElementById("seeDemo");if(sd)sd.onclick=function(){S=demo();save();render();};
   var ex=document.getElementById("exitDemo");if(ex)ex.onclick=function(){S=blank();save();view="anotar";render();};
   main.scrollTop=0;

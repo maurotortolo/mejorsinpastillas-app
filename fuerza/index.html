@@ -51,6 +51,9 @@ nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-dire
 nav button svg{width:24px;height:24px}
 nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.bkline{display:block;width:100%;background:var(--sand);border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
+.bkline::after{content:"›";float:right;font-size:18px;line-height:1}
+.card.flash{outline:3px solid var(--green);outline-offset:2px}
 .banner b{color:var(--ink)}
 .group h2{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:0 0 8px}
 .list{display:flex;flex-direction:column;gap:8px}
@@ -258,7 +261,7 @@ function topNotices(){
   var h="";
   if(isIOS()&&!standalone()&&!S.hideIOS){h+='<div class="banner"><div><b>Instalala en tu iPhone.</b> Tocá el botón Compartir de Safari y elegí <b>Agregar a pantalla de inicio</b>. Así la abrís como una app y tus registros quedan guardados. Si no la instalás, el iPhone puede borrarlos cuando pasan unos días sin usarla.</div><div><button class="btn ghost" id="hideIOS">Entendido</button></div></div>';}
   var realLogs=S.demo?0:S.logs.length;
-  if(realLogs>=5){var lb=S.lastBackup?new Date(S.lastBackup):null;var days=lb?(Date.now()-lb.getTime())/864e5:999;if(days>30)h+='<div class="banner"><div><b>Hacé una copia de seguridad.</b> '+(lb?"Pasó más de un mes desde la última.":"Todavía no hiciste ninguna.")+' Si cambiás de teléfono, te va a permitir recuperar tus registros.</div><div><button class="btn" id="goBackup">Hacer copia ahora</button></div></div>';}
+  if(realLogs>=5){var lb=S.lastBackup?new Date(S.lastBackup):null;var days=lb?(Date.now()-lb.getTime())/864e5:999;if(days>30)h+='<button class="bkline" id="goBackup">Hacé una copia de seguridad</button>';}
   return h;
 }
 function demoBanner(){
@@ -497,7 +500,7 @@ function renderMas(){
   var h='<div class="card"><h3>Tus datos</h3><label for="prof">Profesional a cargo del plan</label><input id="prof" type="text" value="'+esc(S.prof||"")+'" placeholder="Nombre de tu entrenador o entrenadora"></div>';
   h+='<div class="card"><h3>Nombres de tus variantes</h3><p class="muted" style="margin:0 0 10px">Por ejemplo: peso muerto rumano, sentadilla búlgara, remo a un brazo, remo Pendlay o remo con apoyo en banco (seal row).</p>'+
     [["pm2","Otro peso muerto"],["sq2","Otra sentadilla"],["remo","Remo"]].map(function(a){return '<label for="nm_'+a[0]+'">'+a[1]+'</label><input id="nm_'+a[0]+'" data-name="'+a[0]+'" type="text" value="'+esc(S.names[a[0]]||"")+'" style="margin-bottom:10px">';}).join("")+"</div>";
-  h+='<div class="card"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px">Tus registros se guardan solo en este teléfono. Si cambiás de teléfono o borrás los datos del navegador, se pierden. Una vez por mes, guardá una copia de seguridad, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bkFile">Guardar copia de seguridad</button></div><div class="row" style="margin-top:8px"><button class="btn sec" id="bkCopy">Copiar como texto</button></div><label for="bkUp" style="margin-top:12px">Para recuperar tus datos, elegí el archivo de tu copia</label><input id="bkUp" type="file" accept=".json,application/json,text/plain"><label for="bkIn" style="margin-top:12px">O pegá acá la copia en texto</label><textarea id="bkIn" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkLoad">Recuperar datos</button></div></div>';
+  h+='<div class="card" id="bkCard"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px"><b>¿Por qué es importante?</b> Tus registros se guardan solo en este teléfono: no hay una cuenta ni una nube que los respalde. Si cambiás o perdés el teléfono, o se borran los datos del navegador, se pierden. Una vez por mes, guardá una copia, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bkFile">Guardar copia de seguridad</button></div><div class="row" style="margin-top:8px"><button class="btn sec" id="bkCopy">Copiar como texto</button></div><label for="bkUp" style="margin-top:12px">Para recuperar tus datos, elegí el archivo de tu copia</label><input id="bkUp" type="file" accept=".json,application/json,text/plain"><label for="bkIn" style="margin-top:12px">O pegá acá la copia en texto</label><textarea id="bkIn" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkLoad">Recuperar datos</button></div></div>';
   h+='<div class="card"><h3>Antes de empezar</h3><p class="muted" style="margin:0">Esta app es una ayuda para registrar tu entrenamiento y no reemplaza la indicación de tu médico ni de tu entrenador. Si tenés una lesión, dolor en el pecho, falta de aire o mareos al entrenar, pará y consultá.</p></div>';
   h+='<div class="card"><h3>Borrar todo</h3><p class="muted" style="margin:0 0 10px">Elimina todos tus registros y metas de este teléfono.</p><button class="btn ghost" id="wipe">Borrar todos mis datos</button></div>';
   h+='<footer>Mejor Sin Pastillas · Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
@@ -541,7 +544,7 @@ function render(){
   if(sf)sf.onclick=function(){S=blank();save();view="mes";render();};
   var sd=document.getElementById("seeDemo");if(sd)sd.onclick=function(){S=demo();S.lastBackup=null;save();render();};
   var hi=document.getElementById("hideIOS");if(hi)hi.onclick=function(){S.hideIOS=true;save();render();};
-  var gb=document.getElementById("goBackup");if(gb)gb.onclick=function(){view="mas";render();};
+  var gb=document.getElementById("goBackup");if(gb)gb.onclick=function(){view="mas";render();var bc=document.getElementById("bkCard");if(bc){bc.scrollIntoView({block:"start"});bc.classList.add("flash");setTimeout(function(){bc.classList.remove("flash");},2500);}};
   main.scrollTop=0;
 }
 
