@@ -280,8 +280,7 @@ function readForm(pfx,quiet){
 
 function renderAnotar(){
   var h=topNotices();
-  h+='<div class="card"><h3>Nueva medición</h3><button class="btn big" id="fSave" style="margin-bottom:14px">Guardar medición</button>'+formHTML(null,"f")+'</div>';
-  h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus mediciones de las últimas dos semanas y tus promedios semanales. Vos decidís si lo mandás.</p></div>';
+  h+='<div class="card"><h3>Nueva medición</h3><button class="btn big" id="fSave" style="margin-bottom:10px">Guardar medición</button><div style="margin-bottom:14px"><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus mediciones de las últimas dos semanas y tus promedios semanales. Vos decidís si lo mandás.</p></div>'+formHTML(null,"f")+'</div>';
   if(S.regs.length){
     var ss=sorted(),last7=S.regs.filter(function(r){return r.date>addDays(today(),-7);}),a7=mean(last7);
     h+='<div class="card"><h3>Últimos 7 días</h3>';
