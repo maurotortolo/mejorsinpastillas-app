@@ -281,7 +281,7 @@ function readForm(pfx,quiet){
 function renderAnotar(){
   var h=topNotices();
   h+='<div class="card"><h3>Nueva medición</h3><button class="btn big" id="fSave" style="margin-bottom:14px">Guardar medición</button>'+formHTML(null,"f")+'</div>';
-  if(S.regs.length&&!S.demo)h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus mediciones de las últimas dos semanas y tus promedios semanales. Vos decidís si lo mandás.</p></div>';
+  h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus mediciones de las últimas dos semanas y tus promedios semanales. Vos decidís si lo mandás.</p></div>';
   if(S.regs.length){
     var ss=sorted(),last7=S.regs.filter(function(r){return r.date>addDays(today(),-7);}),a7=mean(last7);
     h+='<div class="card"><h3>Últimos 7 días</h3>';
@@ -455,6 +455,8 @@ function patientName(cb){
   document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");return;}S.name=v;save();closeSheet();cb(v);};
 }
 function sendDoc(){
+  if(S.demo){toast("Estás viendo un ejemplo. Anotá tus mediciones reales para poder enviarlas.");return;}
+  if(!S.regs.length){toast("Todavía no tenés mediciones para enviar.");return;}
   patientName(function(nm){
     var dt=new Date(),L=["*Presión arterial · Mejor Sin Pastillas*","Paciente: "+nm,"Enviado el "+dt.getDate()+"/"+(dt.getMonth()+1)+"/"+dt.getFullYear()];
     if(S.goal.s||S.goal.d)L.push("Objetivo: menos de "+(S.goal.s||"—")+"/"+(S.goal.d||"—"));
