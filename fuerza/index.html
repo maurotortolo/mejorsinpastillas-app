@@ -302,7 +302,7 @@ function renderMes(){
   h+='<button class="btn sec" id="inviteCoach">Mandarle el link a mi entrenador</button>';
   h+='<button class="btn ghost" id="pasteCoach">Pegar marcas de mi entrenador</button>';
   var ms=monthsShown();
-  if(ms.length)h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu tabla de los últimos meses. Vos decidís si la mandás.</p></div>';
+  if(ms.length)h+='<div><button class="btn" id="sendDoc" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu tabla de los últimos meses. Vos decidís si la mandás.</p></div>';
   if(!ms.length){
     h+='<div class="card"><h3>¿Cómo se usa?</h3><p class="muted" style="margin:0">Al final de cada mes, tocá el botón de arriba y anotá, para cada ejercicio, la carga más alta que usaste y cuántas repeticiones hiciste con ella. Si en algún ejercicio no entrenaste, dejalo en blanco. La app arma tu tabla y tus gráficos.</p></div>';
   } else {

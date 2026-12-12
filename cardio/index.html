@@ -495,7 +495,7 @@ function chart(d,mkey){
 function renderEvo(){
   if(!hasSes()){main.innerHTML='<div class="card"><p class="muted" style="margin:0">Cuando cargues tus primeras sesiones, vas a ver acá tus gráficos.</p></div>'+oldMonths();return;}
   var d=curDiscSel(),ws=weeksOf(d);
-  var h='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus últimas semanas. Vos decidís si lo mandás.</p></div>'+discSelect("evoDisc");
+  var h='<div><button class="btn" id="sendDoc" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus últimas semanas. Vos decidís si lo mandás.</p></div>'+discSelect("evoDisc");
   if(ws.length>=2){var a=sum(sesOfWeek(ws[0],d),d),b=sum(sesOfWeek(ws[ws.length-1],d),d),items=[];
     if(a.km&&b.km)items.push(["Distancia semanal",distTxt(d,a.km),distTxt(d,b.km),b.km>a.km?"up":b.km<a.km?"down":"eq"]);
     items.push(["Minutos semanales",Math.round(a.min)+" min",Math.round(b.min)+" min",b.min>a.min?"up":b.min<a.min?"down":"eq"]);

@@ -379,7 +379,7 @@ function cellTxt(r,v,d){
 /* Mi semana se quitó: el envío a Mauro y el cierre de la semana viven ahora en Evolución (semana elegida: evoWeek). */
 function sendBlock(){
   var m=evoWeek;
-  return '<div><button class="btn" id="sendWeek" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu semana del '+shortDate(m)+' al '+shortDate(addDays(m,6))+(evoMode==="sem"?' (para elegir otra, usá Día a día)':'')+', con el cierre si lo completaste. Vos decidís si la mandás.</p></div>';
+  return '<div><button class="btn" id="sendWeek" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu semana del '+shortDate(m)+' al '+shortDate(addDays(m,6))+(evoMode==="sem"?' (para elegir otra, usá Día a día)':'')+', con el cierre si lo completaste. Vos decidís si la mandás.</p></div>';
 }
 function cierreCard(){
   var w=weekQ(evoWeek);

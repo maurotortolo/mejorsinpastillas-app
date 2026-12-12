@@ -430,7 +430,7 @@ function renderRegistro(){
     return '<button class="bat" data-edit="'+r.id+'"><span class="top"><span>'+dayLabel(r.date)+" · "+r.time+'</span><span class="tag '+r.res+'">'+RES[r.res]+'</span></span><b class="q">'+esc(tentTxt(r))+"</b>"+(r.txt&&r.tent!=="otra"?'<span class="l">'+esc(r.txt)+"</span>":"")+(r.diab?'<span class="l">“'+esc(r.diab)+"”</span>":"")+(t.length?'<span class="l"><b>Usaste:</b> '+t.join(", ")+"</span>":"")+(r.sent.length?'<span class="l"><b>Te sentiste:</b> '+esc(r.sent.join(", ").toLowerCase())+"</span>":"")+(r.prox?'<span class="l"><b>La próxima:</b> '+esc(r.prox)+"</span>":"")+"</button>";}).join("")+"</div>";
   if(l.length>regLimit)h+='<button class="btn ghost" id="more">Ver anteriores</button>';
   h+='<p class="muted" style="margin:0">Tocá una batalla para corregirla o borrarla.</p>';
-  if(!S.demo)h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus batallas de las últimas dos semanas. Vos decidís si lo mandás.</p></div>';
+  if(!S.demo)h+='<div><button class="btn" id="sendDoc" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus batallas de las últimas dos semanas. Vos decidís si lo mandás.</p></div>';
   main.innerHTML=h;
   if($("more"))$("more").onclick=function(){regLimit+=50;keep();};
   if($("sendDoc"))$("sendDoc").onclick=sendDoc;
