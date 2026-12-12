@@ -299,6 +299,7 @@ function renderMes(){
   h+='<button class="btn sec" id="inviteCoach">Mandarle el link a mi entrenador</button>';
   h+='<button class="btn ghost" id="pasteCoach">Pegar marcas de mi entrenador</button>';
   var ms=monthsShown();
+  if(ms.length)h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu tabla de los últimos meses. Vos decidís si la mandás.</p></div>';
   if(!ms.length){
     h+='<div class="card"><h3>¿Cómo se usa?</h3><p class="muted" style="margin:0">Al final de cada mes, tocá el botón de arriba y anotá, para cada ejercicio, la carga más alta que usaste y cuántas repeticiones hiciste con ella. Si en algún ejercicio no entrenaste, dejalo en blanco. La app arma tu tabla y tus gráficos.</p></div>';
   } else {
@@ -312,7 +313,6 @@ function renderMes(){
     h+='</tbody></table></div></div><p class="muted" style="margin:0">Carga máxima (kg) × repeticiones de cada mes. PC: solo con tu peso corporal. ▼ en naranja: bajó la carga respecto del mes anterior. ● meses con observaciones. Tocá un mes para corregirlo; deslizá la tabla para ver meses anteriores.</p>';
     var nk=ms.filter(noteOf).reverse();
     h+='<div class="card"><h3>Observaciones de cada mes</h3>'+(nk.length?'<div class="nlist">'+nk.map(function(k){return '<button class="nitem" data-month="'+k+'"><b>'+monthLabel(k)+"</b><span>"+esc(noteOf(k))+"</span></button>";}).join("")+"</div>":'<p class="muted" style="margin:0">Lesiones, faltas, viajes o cambios de plan. Ayudan a entender por qué un mes la carga bajó. Se cargan al completar cada mes.</p>')+"</div>";
-    h+='<div class="card"><h3>Compartir con tu médico</h3><p class="muted" style="margin:0 0 10px">Se abre WhatsApp con tu tabla de los últimos meses, lista para enviar al Dr. Mauro Tortolo. Vos decidís si la mandás.</p><button class="btn sec" id="sendDoc">Enviar mi evolución por WhatsApp</button></div>';
   }
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
@@ -403,7 +403,7 @@ function inviteCoach(){
 function patientName(cb){
   var nm=S.name;
   if(!nm){try{var ex=JSON.parse(localStorage.getItem("msp_examenes_v1"));if(ex&&ex.name)nm=ex.name;}catch(e){}}
-  sheet.innerHTML='<h3 id="sheetTitle">Enviar a mi médico</h3><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm||"")+'"></div><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk">Abrir WhatsApp</button></div>';
+  sheet.innerHTML='<h3 id="sheetTitle">Enviar a Mauro</h3><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm||"")+'"></div><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk">Abrir WhatsApp</button></div>';
   sheetBg.classList.add("open");
   document.getElementById("pNo").onclick=closeSheet;
   document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");return;}S.name=v;save();closeSheet();cb(v);};

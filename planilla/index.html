@@ -37,7 +37,7 @@ header h1{margin:2px 0 0;font-size:26px}
 header p{margin:4px 0 0;font-size:14px;opacity:.85}
 main{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:14px}
 main>*{flex-shrink:0}
-nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
 nav button svg{width:24px;height:24px}
 nav button[aria-current="page"]{color:var(--navy);font-weight:700}
@@ -157,7 +157,6 @@ table.agrid td.on{background:var(--mint);color:var(--green);font-weight:700}
   <main id="main"></main>
   <nav aria-label="Secciones">
     <button data-view="hoy" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12l4 4 10-10"/></svg>Mi día</button>
-    <button data-view="semana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M9 5v15M15 5v15"/></svg>Mi semana</button>
     <button data-view="evolucion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M5 15l4-4 4 3 6-7"/></svg>Evolución</button>
     <button data-view="mas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Más</button>
   </nav>
@@ -374,28 +373,14 @@ function cellTxt(r,v,d){
   if(r.id==="pasos")return num(v/1000,1)+"k";
   return String(v).replace(".",",");
 }
-function renderSemana(){
-  var m=curWeek, w=weekQ(m);
-  var days=[0,1,2,3,4,5,6].map(function(i){return addDays(m,i);});
-  var h='<div><button class="btn" id="sendWeek" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar mi tabla semanal por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega al Dr. Mauro Tortolo con el cierre de la semana, si lo completaste más abajo. Vos decidís si la mandás.</p></div>'+(S.demo?notices():"")+'<div class="daynav"><button id="prevW" aria-label="Semana anterior">‹</button><div class="lbl"><b>Semana del '+shortDate(m)+'</b><span class="muted">al '+shortDate(addDays(m,6))+'</span></div><button id="nextW" aria-label="Semana siguiente"'+(m>=monday(today())?" disabled":"")+">›</button></div>";
-  h+='<div class="tablewrap"><table class="week"><thead><tr><th>Hábito</th>'+days.map(function(d,i){return "<th>"+DIAS[i]+"<br>"+pd(d).getDate()+"</th>";}).join("")+"<th>Semana</th></tr></thead><tbody>";
-  function pilRows(p){
-    h+='<tr class="pil"><td colspan="9">'+p.name+"</td></tr>";
-    p.rows.forEach(function(r){
-      var vals=days.map(function(d){return dv(d,r.id);});var s=rowSummary(r,vals);
-      h+='<tr><td>'+esc(r.act&&r.act!=="sin"?r.label:rname(r))+"</td>"+vals.map(function(v,i){return '<td class="'+(r.t==="check"&&v?"ok":"")+'">'+cellTxt(r,v,days[i])+"</td>";}).join("")+'<td class="sum">'+s.txt+"</td></tr>";
-    });
-  }
-  PILARES.forEach(function(p){if(p.id!=="sin")pilRows(p);});
-  var pz=pesoSem(m);h+='<tr class="pil"><td colspan="9">Peso y cintura</td></tr><tr><td>Peso (kg)</td>'+days.map(function(d){var v=dayQ(d).peso;return "<td>"+(v==null||v===""?"":decStr(v))+"</td>";}).join("")+'<td class="sum">'+(pz==null?"":num(pz,1))+"</td></tr>"+WEEKLY.map(function(x){return "<tr><td>"+x.label+" ("+x.unit+')</td><td colspan="7"></td><td class="sum">'+(w[x.id]==null?"":String(w[x.id]).replace(".",","))+"</td></tr>";}).join("");
-  PILARES.forEach(function(p){if(p.id==="sin")pilRows(p);});
-  h+="</tbody></table></div><p class=\"muted\" style=\"margin:0\">Tocá un día en la pestaña Mi día para completarlo o corregirlo. En la columna Semana ves el total (por ejemplo, 5/7) o el promedio; en el peso, el promedio de los días que te pesaste. El apagado de pantallas, la hora de acostarte, el tiempo de sueño y la calidad del sueño de cada día corresponden a la noche anterior.</p>";
-  h+='<div class="card"><h3>Cierre de la semana</h3>'+[["ok","¿Qué me funcionó?"],["obs","¿Qué obstáculo apareció?"],["aj","¿Qué ajusto para la semana que viene?"]].map(function(q){return '<label for="c_'+q[0]+'" style="margin-top:8px">'+q[1]+'</label><textarea id="c_'+q[0]+'" data-cierre="'+q[0]+'" rows="2">'+esc(w[q[0]]||"")+"</textarea>";}).join("")+"</div>";
-  main.innerHTML=h;
-  document.getElementById("sendWeek").onclick=function(){sendWeek(m);};
-  document.getElementById("prevW").onclick=function(){curWeek=addDays(curWeek,-7);render();};
-  document.getElementById("nextW").onclick=function(){if(curWeek<monday(today())){curWeek=addDays(curWeek,7);render();}};
-  main.querySelectorAll("[data-cierre]").forEach(function(t){t.onchange=function(){if(S.demo)S=blank();week(m)[t.getAttribute("data-cierre")]=t.value.trim();save();toast("Guardado");};});
+/* Mi semana se quitó: el envío a Mauro y el cierre de la semana viven ahora en Evolución (semana elegida: evoWeek). */
+function sendBlock(){
+  var m=evoWeek;
+  return '<div><button class="btn" id="sendWeek" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu semana del '+shortDate(m)+' al '+shortDate(addDays(m,6))+(evoMode==="sem"?' (para elegir otra, usá Día a día)':'')+', con el cierre si lo completaste. Vos decidís si la mandás.</p></div>';
+}
+function cierreCard(){
+  var w=weekQ(evoWeek);
+  return '<div class="card"><h3>Cierre de la semana</h3><p class="muted" style="margin:0">Semana del '+shortDate(evoWeek)+' al '+shortDate(addDays(evoWeek,6))+'. Se envía junto con tu semana.</p>'+[["ok","¿Qué me funcionó?"],["obs","¿Qué obstáculo apareció?"],["aj","¿Qué ajusto para la semana que viene?"]].map(function(q){return '<label for="c_'+q[0]+'" style="margin-top:8px">'+q[1]+'</label><textarea id="c_'+q[0]+'" data-cierre="'+q[0]+'" rows="2">'+esc(w[q[0]]||"")+"</textarea>";}).join("")+"</div>";
 }
 
 /* ---------- ENVIAR LA TABLA SEMANAL POR WHATSAPP ---------- */
@@ -443,7 +428,7 @@ function sendWeek(m){
   if(!weekHasData(m)){toast("Esta semana todavía no tiene registros para enviar.");return;}
   var nm=S.name||"";
   ["msp_presion_v1","msp_examenes_v1","msp_fuerza_v1","msp_cardio_v1"].forEach(function(k){if(nm)return;try{var o=JSON.parse(localStorage.getItem(k));if(o&&o.name)nm=o.name;}catch(e){}});
-  sheet.innerHTML='<h3 id="sheetTitle">Enviar a mi médico</h3><p class="muted" style="margin:0">Semana del '+shortDate(m)+" al "+shortDate(addDays(m,6))+'.</p><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm)+'"></div><div class="btnrow"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk" style="background:#25D366;color:#fff">Abrir WhatsApp</button></div>';
+  sheet.innerHTML='<h3 id="sheetTitle">Enviar a Mauro</h3><p class="muted" style="margin:0">Semana del '+shortDate(m)+" al "+shortDate(addDays(m,6))+'.</p><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm)+'"></div><div class="btnrow"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk" style="background:#25D366;color:#fff">Abrir WhatsApp</button></div>';
   sheetBg.classList.add("open");
   document.getElementById("pNo").onclick=closeSheet;
   document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");document.getElementById("pName").focus();return;}S.name=v;save();closeSheet();location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(weekText(m,v));};
@@ -654,9 +639,9 @@ function evoSem(){
 }
 function renderEvolucion(){
   FLAGS={};
-  var h=(S.demo?notices():"");
+  var h=(S.demo?notices():"")+sendBlock();
   h+='<div class="seg evomode" role="group" aria-label="Cómo ver la evolución">'+[["dia","Día a día"],["sem","Semana a semana"]].map(function(o){return '<button data-evomode="'+o[0]+'" aria-pressed="'+(evoMode===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";
-  h+=evoMode==="dia"?evoDia():evoSem();
+  h+=evoMode==="dia"?evoDia()+cierreCard():evoSem();
   var fl=Object.keys(FLAGS).map(function(k){return FLAGS[k];});
   if(fl.length)h+='<p class="muted" style="margin:0;font-size:13px">* Parecen errores de carga y se dejaron fuera de los gráficos: '+fl.join(" · ")+". Podés corregirlos en Mi día.</p>";
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
@@ -665,6 +650,8 @@ function renderEvolucion(){
   var pw=document.getElementById("prevEW"),nw=document.getElementById("nextEW");
   if(pw)pw.onclick=function(){evoWeek=addDays(evoWeek,-7);rerender();};
   if(nw)nw.onclick=function(){if(evoWeek<monday(today())){evoWeek=addDays(evoWeek,7);rerender();}};
+  document.getElementById("sendWeek").onclick=function(){sendWeek(evoWeek);};
+  var m=evoWeek;main.querySelectorAll("[data-cierre]").forEach(function(t){t.onchange=function(){if(S.demo)S=blank();week(m)[t.getAttribute("data-cierre")]=t.value.trim();save();toast("Guardado");};});
 }
 
 /* ---------- MÁS ---------- */
@@ -740,14 +727,14 @@ document.addEventListener("visibilitychange",function(){
 function rerender(){var st=main.scrollTop;render();main.scrollTop=st;}
 function render(){
   document.querySelectorAll("nav button").forEach(function(b){if(b.getAttribute("data-view")===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
-  document.getElementById("title").textContent=view==="semana"?"La salud de mi semana":"La salud de mi día";document.title=document.getElementById("title").textContent;
-  document.getElementById("subtitle").textContent={hoy:"Al terminar el día, anotá cómo cuidaste tu salud.",semana:"Tu semana de un vistazo y el cierre.",evolucion:"Todos tus hábitos, de un vistazo.",mas:"Ajustes y copia de seguridad."}[view];
-  if(view==="hoy")renderHoy();else if(view==="semana")renderSemana();else if(view==="evolucion")renderEvolucion();else renderMas();
+  document.getElementById("title").textContent="La salud de mi día";document.title=document.getElementById("title").textContent;
+  document.getElementById("subtitle").textContent={hoy:"Al terminar el día, anotá cómo cuidaste tu salud.",evolucion:"Todos tus hábitos, de un vistazo.",mas:"Ajustes y copia de seguridad."}[view];
+  if(view==="hoy")renderHoy();else if(view==="evolucion")renderEvolucion();else renderMas();
   main.scrollTop=0;
 }
-document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");if(view==="semana")curWeek=monday(curDay);render();};});
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");render();};});
 /* Abrir directo en una pestaña desde un enlace (por ejemplo, planilla/#evolucion desde el resumen semanal) */
-(function(){var hv=(location.hash||"").slice(1);if(hv==="semana"||hv==="evolucion"||hv==="mas")view=hv;})();
+(function(){var hv=(location.hash||"").slice(1);if(hv==="semana"||hv==="evolucion")view="evolucion";else if(hv==="mas")view=hv;})();
 render();
 if("serviceWorker" in navigator){try{
   /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */

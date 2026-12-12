@@ -15,3 +15,7 @@ Herramientas digitales del *Cuaderno de trabajo para nuevos hábitos* (Dr. Mauro
 - `sw.js`: funcionamiento sin conexión. Al publicar una versión nueva, cambiar `VERSION`.
 
 Los datos de cada persona se guardan solo en su teléfono (localStorage, clave `msp_fuerza_v1`). Nunca renombrar claves ni borrar campos guardados: las versiones nuevas deben convertir los datos viejos (función `migrate`).
+
+## Botón de envío (regla para todas las herramientas)
+Todo envío al médico usa un único botón verde de ancho completo con el texto **"Enviar a Mauro por WhatsApp"** (`style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px"`), con una línea corta debajo que dice qué le llega y "Vos decidís si lo mandás". Pide nombre y apellido en una hoja ("Enviar a Mauro") y abre `wa.me/5493462306304` con el texto armado.
+Dónde va: Salud de mi día → Evolución · Formando hábitos → Tus valores, Batallas mentales y toda herramienta nueva de ese apartado · Fuerza → debajo de "Pegar marcas de mi entrenador" · Cardio → Evolución · Presión → Registros · Exámenes · Mis comidas → panel fijo de la base.

@@ -445,7 +445,6 @@ function renderSem(){
     WROWS.forEach(function(r){h+='<tr><th scope="row">'+r[0]+"</th>"+ws.map(function(k){var v=r[1](sums[k],d);return "<td>"+(r[2]?v:esc(v))+"</td>";}).join("")+"</tr>";});
     h+='<tr><th scope="row">Observaciones</th>'+ws.map(function(k){return '<td class="obs">'+esc(S.wnotes[k]||"—")+"</td>";}).join("")+"</tr>";
     h+='</tbody></table></div></div><p class="muted" style="margin:0">'+D(d).name+'. Cada columna es una semana (la fecha es el lunes). Tocá una fecha para ver esa semana.</p>';
-    h+='<div class="card"><h3>Compartir con tu médico</h3><p class="muted" style="margin:0 0 10px">Se abre WhatsApp con tus últimas semanas, listas para enviar al Dr. Mauro Tortolo. Vos decidís si lo mandás.</p><button class="btn sec" id="sendDoc">Enviar mi evolución por WhatsApp</button></div>';
   }
   h+=oldMonths();
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
@@ -456,7 +455,6 @@ function renderSem(){
   document.getElementById("addNew").onclick=function(){openSes(null,{disc:S.last.disc||"cam",tr:[{t:"cont",km:null,min:null,int:"baja"},{t:"pas",por:"dist",n:null,d:null,tp:null,int:"alta",rec:null,rt:"trote"}]});};
   document.getElementById("wObs").onchange=function(e){var v=e.target.value.trim();if(v)S.wnotes[wsel]=v;else delete S.wnotes[wsel];save();toast("Guardado");};
   var ds=document.getElementById("semDisc");if(ds)ds.onchange=function(e){disc=e.target.value;render();};
-  var sd=document.getElementById("sendDoc");if(sd)sd.onclick=sendDoc;
 }
 
 var METRICS={
@@ -494,7 +492,7 @@ function chart(d,mkey){
 function renderEvo(){
   if(!hasSes()){main.innerHTML='<div class="card"><p class="muted" style="margin:0">Cuando cargues tus primeras sesiones, vas a ver acá tus gráficos.</p></div>'+oldMonths();return;}
   var d=curDiscSel(),ws=weeksOf(d);
-  var h=discSelect("evoDisc");
+  var h='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus últimas semanas. Vos decidís si lo mandás.</p></div>'+discSelect("evoDisc");
   if(ws.length>=2){var a=sum(sesOfWeek(ws[0],d),d),b=sum(sesOfWeek(ws[ws.length-1],d),d),items=[];
     if(a.km&&b.km)items.push(["Distancia semanal",distTxt(d,a.km),distTxt(d,b.km),b.km>a.km?"up":b.km<a.km?"down":"eq"]);
     items.push(["Minutos semanales",Math.round(a.min)+" min",Math.round(b.min)+" min",b.min>a.min?"up":b.min<a.min?"down":"eq"]);
@@ -509,6 +507,7 @@ function renderEvo(){
   main.innerHTML=h;
   var ds=document.getElementById("evoDisc");if(ds)ds.onchange=function(e){disc=e.target.value;render();};
   main.querySelectorAll("[data-metric]").forEach(function(b){b.onclick=function(){metric=b.getAttribute("data-metric");render();};});
+  document.getElementById("sendDoc").onclick=sendDoc;
 }
 
 function renderMetas(){
@@ -722,7 +721,7 @@ function patientName(cb){
   var nm=S.name;
   if(!nm){try{var ex=JSON.parse(localStorage.getItem("msp_examenes_v1"));if(ex&&ex.name)nm=ex.name;}catch(e){}}
   if(!nm){try{var fz=JSON.parse(localStorage.getItem("msp_fuerza_v1"));if(fz&&fz.name)nm=fz.name;}catch(e){}}
-  sheet.innerHTML='<h3 id="sheetTitle">Enviar a mi médico</h3><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm||"")+'"></div><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk">Abrir WhatsApp</button></div>';
+  sheet.innerHTML='<h3 id="sheetTitle">Enviar a Mauro</h3><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm||"")+'"></div><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk">Abrir WhatsApp</button></div>';
   sheetBg.classList.add("open");
   document.getElementById("pNo").onclick=closeSheet;
   document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");return;}S.name=v;save();closeSheet();cb(v);};

@@ -143,11 +143,13 @@ function render(){
     h+='<div class="card det"><h3>Ser '+esc(d.ser)+"</h3>"+(d.det?"<p>"+esc(d.det)+"</p>":"")+(d.porque?"<p><small>Cultivar hábitos saludables me ayuda porque…</small>"+esc(d.porque)+"</p>":"")+"</div>";});
   h+='<details class="card"'+(n?"":" open")+'><summary>Tres pautas para escribirlos</summary><ol><li><b>Empezá por la palabra SER.</b> <i>Ser un padre presente</i> es un valor; <i>jugar más con mis hijos</i> es un hábito.</li><li><b>Elegí con total libertad.</b> Que no sean mandatos familiares ni culturales, sino anhelos tuyos y genuinos.</li><li><b>Elegí algo que puedas mejorar siempre.</b> Siempre se puede ser mejor padre o tener mejor salud. Las metas, en cambio, se cumplen y se terminan.</li></ol></details>';
   h+='<details class="card"><summary>El ejemplo del Dr. Mauro</summary><ul>'+EJ.map(function(e){return "<li><b>Ser "+e.ser+".</b> "+e.det+"</li>";}).join("")+"</ul></details>";
+  h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus tres valores con sus detalles. Vos decidís si lo mandás.</p></div>';
   h+='<details class="card"><summary>Copia de seguridad</summary><p class="muted">Tus valores se guardan solo en este teléfono. Guardá una copia por si lo cambiás.</p><div class="row"><button class="btn sec" id="bk">Guardar copia</button></div><div style="margin-top:12px"><label for="bkUp">Recuperar desde un archivo</label><input id="bkUp" type="file" accept="application/json,.json"></div></details>';
   h+="<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>";
   main.innerHTML=h;
   main.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){edit(+b.getAttribute("data-i"));};});
   document.getElementById("bk").onclick=backup;
+  document.getElementById("sendDoc").onclick=sendDoc;
   document.getElementById("bkUp").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var d;try{var o=JSON.parse(r.result);d=o.datos||o;if(!Array.isArray(d.dims))throw 0;}catch(x){toast("Ese archivo no es una copia de tus valores.");return;}
     sheet.innerHTML='<h3 id="sheetTitle">Recuperar</h3><p style="margin:0">¿Reemplazar tus valores por los de la copia?</p><div class="row"><button class="btn ghost" id="no">Cancelar</button><button class="btn" id="si">Recuperar</button></div>';sheetBg.classList.add("open");
     document.getElementById("no").onclick=close;document.getElementById("si").onclick=function(){S=migrate(d);save();close();render();toast("Valores recuperados");};};r.readAsText(f);};
@@ -156,6 +158,21 @@ function backup(){
   var data=JSON.stringify({app:"msp-valores",datos:S}),name="mis-valores-copia.json";
   try{var file=new File([data],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Copia de seguridad · Tus valores"}).then(function(){toast("Copia guardada");},function(){});return;}}catch(e){}
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Copia descargada");
+}
+/* ---------- ENVIAR A MAURO POR WHATSAPP ---------- */
+var WA="5493462306304";
+function sendDoc(){
+  var ds=S.dims.slice(0,3).filter(function(d){return d.ser;});
+  if(!ds.length){toast("Escribí al menos un valor para poder enviarlo");return;}
+  var nm=S.name||"";["msp_planilla_v1","msp_presion_v1","msp_examenes_v1","msp_fuerza_v1","msp_cardio_v1","msp_batallas_v1"].forEach(function(k){if(nm)return;try{var o=JSON.parse(localStorage.getItem(k));if(o&&o.name)nm=o.name;}catch(e){}});
+  sheet.innerHTML='<h3 id="sheetTitle">Enviar a Mauro</h3><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm)+'"></div><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk" style="background:#25D366;color:#fff">Abrir WhatsApp</button></div>';
+  sheetBg.classList.add("open");
+  document.getElementById("pNo").onclick=close;
+  document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");document.getElementById("pName").focus();return;}
+    S.name=v;save();close();
+    var L=["*Mis valores · Mejor Sin Pastillas*","Paciente: "+v,""];
+    ds.forEach(function(d,i){L.push("*"+(i+1)+". Ser "+d.ser+"*");if(d.det)L.push(d.det);if(d.porque)L.push("Cultivar hábitos saludables me ayuda porque "+d.porque);L.push("");});
+    location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(L.join("\n").trim());};
 }
 function close(){sheetBg.classList.remove("open");}
 /* Con un texto a medio escribir, tocar afuera no cierra la hoja */

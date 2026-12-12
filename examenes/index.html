@@ -113,11 +113,11 @@ function list(){
     h+='<button class="ex" data-ex="'+e.n+'"><span class="n">'+e.n+'</span><span class="txt"><b>'+esc(e.title)+"</b><small class=\"lee\">Antes, leé: "+esc(e.caps||"")+"</small><small>"+e.q.length+" preguntas</small></span>"+(r?'<span class="score">'+r.best+"/"+e.q.length+"<span>"+(r.tries>1?"mejor resultado":"hecho el "+fecha(r.date))+"</span></span>":"")+"</button>";
   });
   if(Object.keys(S.r).length){
-    h+='<div class="card"><h3>Enviar resultados a mi médico</h3><p class="muted" style="margin:0 0 10px">Se abre WhatsApp con el resumen listo para enviar al Dr. Mauro Tortolo. Vos decidís si lo mandás.</p>'+
+    h+='<div class="card"><h3>Enviar resultados a Mauro</h3><p class="muted" style="margin:0 0 10px">Se abre WhatsApp con el resumen listo para enviar al Dr. Mauro Tortolo. Vos decidís si lo mandás.</p>'+
       '<label class="muted" for="nom">Tu nombre y apellido</label><input id="nom" autocomplete="name" value="'+esc(S.name||"")+'" style="display:block;width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 10px">'+
       '<p class="muted" style="margin:0 0 6px">Elegí qué exámenes enviar:</p><div id="sel" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">'+
       EX.filter(function(e){return S.r[e.n];}).map(function(e){var r=S.r[e.n];return '<label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" value="'+e.n+'" style="width:22px;height:22px;flex:none"><span>'+e.n+". "+esc(e.title)+' <span class="muted">('+r.best+"/"+e.q.length+")</span></span></label>";}).join("")+
-      '</div><button class="btn" id="send">Enviar por WhatsApp</button><p class="muted" id="selmsg" style="margin:8px 0 0"></p></div>';
+      '</div><button class="btn" id="send" style="background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" id="selmsg" style="margin:8px 0 0"></p></div>';
     h+='<button class="link" id="reset">Borrar mis resultados</button>';
   }
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
@@ -155,7 +155,7 @@ function result(){
   var r=S.r[cur.n]||{best:0,tries:0};if(!r.tries){r.first=c;r.firstDate=new Date().toISOString();}r.best=Math.max(r.best,c);r.last=c;r.tries++;r.date=new Date().toISOString();S.r[cur.n]=r;save();
   var msg=c===n?"¡Todas bien! Comprendiste a fondo estos capítulos.":c>=n*0.7?"Muy bien. Repasá las que se te escaparon y vas a tenerlo claro.":"Buen punto de partida. Releé los capítulos y volvé a intentarlo cuando quieras: equivocarte también es aprender.";
   var h='<div class="card" style="text-align:center"><p class="big">'+c+" de "+n+'</p><p style="margin:4px 0 0">'+msg+"</p></div>";
-  h+='<button class="btn" id="toSend" style="background:#25D366;color:#fff">Enviar este resultado a mi médico</button>';
+  h+='<button class="btn" id="toSend" style="background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button>';
   var miss=cur.q.map(function(q,i){return {q:q,i:i};}).filter(function(x){return !answers[x.i];});
   if(miss.length)h+='<div class="card"><h3>Para repasar</h3>'+miss.map(function(x){var q=x.q;return '<div class="miss"><b>'+(x.i+1)+". "+esc(q.t)+'</b><div class="muted">Respuesta: '+esc(q.tf?(q.a===0?"Verdadero":"Falso"):"abcd"[q.a]+") "+q.o[q.a])+"</div></div>";}).join("")+'<p class="muted" style="margin:10px 0 0">Capítulos: '+esc(cur.repaso||cur.caps||"")+".</p></div>";
   h+='<button class="btn" id="again">Volver a intentarlo</button><button class="btn ghost" id="toList">Ver todos los exámenes</button>';

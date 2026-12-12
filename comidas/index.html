@@ -37,7 +37,8 @@ header h1{margin:2px 0 0;font-size:26px}
 header p{margin:4px 0 0;font-size:14px;opacity:.85}
 main{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:14px}
 main>*{flex-shrink:0}
-nav{display:grid;grid-template-columns:repeat(2,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav{display:block;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.wabtn{display:block;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:12px;background:#25D366;color:#fff;padding:15px;font:inherit;font-size:19px;font-weight:700}
 nav button{background:none;border:0;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
 nav button svg{width:24px;height:24px}
 nav button[aria-current="page"]{color:var(--navy);font-weight:700}
@@ -99,8 +100,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 8px}
   </header>
   <main id="main"></main>
   <nav aria-label="Secciones">
-    <button data-view="dia" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Mis comidas</button>
-    <button data-view="compartir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/></svg>Compartir</button>
+    <button class="wabtn" id="sendMauro">Enviar a Mauro por WhatsApp</button>
   </nav>
 </div>
 <input type="file" id="fileCam" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
@@ -211,7 +211,7 @@ function renderDia(){
     freeUrls();
     var h="";
     if(isIOS()&&!standalone()&&!UI.hideIOS)h+='<div class="banner"><div><b>Instalala en tu iPhone.</b> Tocá Compartir en Safari y elegí <b>Agregar a pantalla de inicio</b>. Si no la instalás, el iPhone puede borrar tus fotos cuando pasan unos días sin usarla.</div><div><button class="btn ghost" id="hideIOS">Entendido</button></div></div>';
-    if(!UI.hideIntro)h+='<div class="banner"><div><b>Cómo registrar tus comidas</b><br>1. Sacale una foto al plato <b>antes de empezar</b>, con un cubierto o tu mano al lado para que se vea el tamaño.<br>2. Escribí en una línea qué es y cuánto, sobre todo lo que no se ve: aceite, azúcar, salsas, bebidas.<br>3. Antes de la consulta, compartí tu registro con tu médico desde la pestaña Compartir.</div><div><button class="btn ghost" id="hideIntro">Entendido</button></div></div>';
+    if(!UI.hideIntro)h+='<div class="banner"><div><b>Cómo registrar tus comidas</b><br>1. Sacale una foto al plato <b>antes de empezar</b>, con un cubierto o tu mano al lado para que se vea el tamaño.<br>2. Escribí en una línea qué es y cuánto, sobre todo lo que no se ve: aceite, azúcar, salsas, bebidas.<br>3. Antes de la consulta, tocá <b>Enviar a Mauro por WhatsApp</b>, abajo de todo.</div><div><button class="btn ghost" id="hideIntro">Entendido</button></div></div>';
     h+='<div class="daynav"><button id="prevDay" aria-label="Día anterior">‹</button><div class="lbl"><b>'+dayLabel(d)+'</b><span class="muted">'+DIAS_L[dow(d)]+" "+shortDate(d)+'</span></div><button id="nextDay" aria-label="Día siguiente"'+(d>=today()?" disabled":"")+'>›</button></div>';
     h+='<div class="add"><button class="btn big" id="addCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Sacar foto</button><button class="btn sec" id="addGal">Elegir de la galería</button><button class="btn ghost" id="addTxt">Anotar sin foto</button></div>';
     if(ms.length){
@@ -291,24 +291,24 @@ function openMeal(id,isNew){
 }
 
 /* ---------- COMPARTIR: una imagen por día, lista para mandar por WhatsApp ---------- */
-var shareSel=null;
+var shareSel=null,shareByDay={};
 function renderCompartir(){
   return allMeals().then(function(all){
     freeUrls();
-    var byDay={};all.forEach(function(m){(byDay[m.day]=byDay[m.day]||[]).push(m);});
+    var byDay={};all.forEach(function(m){(byDay[m.day]=byDay[m.day]||[]).push(m);});shareByDay=byDay;
     var days=Object.keys(byDay).sort().reverse().slice(0,21);
     if(!shareSel){shareSel={};days.slice(0,3).forEach(function(d){shareSel[d]=1;});}
-    var h='<div class="card"><h3>Compartí tu registro con tu médico</h3><p class="muted" style="margin:0 0 10px">Elegí los días. Se arma una imagen por día con tus fotos, horarios y notas, lista para mandar por WhatsApp.</p>';
+    var h='<button class="btn ghost" id="backDia">‹ Volver a mis comidas</button><div class="card"><h3>¿Qué días le mandás a Mauro?</h3><p class="muted" style="margin:0 0 10px">Elegí los días y tocá <b>Enviar a Mauro por WhatsApp</b>, abajo. Se arma una imagen por día con tus fotos, horarios y notas. Cuando se abra el menú para compartir, elegí WhatsApp y el chat de Mauro.</p>';
     if(!days.length)h+='<p style="margin:0">Todavía no tenés comidas registradas.</p></div>';
     else{
       h+='<div class="daysel">'+days.map(function(d){return '<label><input type="checkbox" data-day="'+d+'"'+(shareSel[d]?" checked":"")+">"+dayLabel(d)+" "+shortDate(d)+"<small>"+byDay[d].length+(byDay[d].length===1?" comida":" comidas")+"</small></label>";}).join("")+"</div>";
-      h+='<div class="btnrow" style="margin-top:12px"><button class="btn" id="doShare">Compartir</button></div></div>';
+      h+='</div>';
     }
     h+='<div class="card"><h3>Tus fotos</h3><p class="muted" style="margin:0 0 10px">Se guardan solo en este teléfono y no se envían a ningún lado hasta que vos las compartís. Si cambiás de teléfono o borrás la app, se pierden.</p><button class="btn ghost" id="wipe"'+(all.length?"":" disabled")+'>Borrar todas mis comidas</button></div>';
     h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
     main.innerHTML=h;
     main.querySelectorAll("[data-day]").forEach(function(c){c.onchange=function(){var d=c.getAttribute("data-day");if(c.checked)shareSel[d]=1;else delete shareSel[d];};});
-    on("doShare",function(){var sel=Object.keys(shareSel).filter(function(d){return byDay[d];}).sort();if(!sel.length){toast("Elegí al menos un día");return;}doShare(sel.map(function(d){return {day:d,meals:byDay[d]};}),this);});
+    on("backDia",function(){view="dia";render();});
     on("wipe",function(){
       sheet.innerHTML='<h3 id="sheetTitle">Borrar todo</h3><p style="margin:0">¿Seguro que querés borrar todas tus comidas y fotos? No se puede deshacer.</p><div class="btnrow"><button class="btn ghost" id="cfNo">Cancelar</button><button class="btn" id="cfYes">Borrar todo</button></div>';
       sheetBg.classList.add("open");on("cfNo",closeSheet);
@@ -353,22 +353,28 @@ function doShare(sel,btn){
   btn.disabled=true;btn.textContent="Preparando…";
   var fontsReady=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
   fontsReady.then(function(){return Promise.all(sel.map(function(s){return dayImage(s.day,s.meals);}));}).then(function(files){
-    btn.disabled=false;btn.textContent="Compartir";
+    btn.disabled=false;btn.textContent="Enviar a Mauro por WhatsApp";
     var nm=getName(),txt="Mi registro de comidas"+(nm?" ("+nm+")":"")+": "+sel.map(function(s){return shortDate(s.day);}).join(", ")+".";
     try{if(navigator.canShare&&navigator.canShare({files:files})){navigator.share({files:files,title:"Mis comidas",text:txt}).catch(function(){});return;}}catch(e){}
     files.forEach(function(f){var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();});
     toast(files.length===1?"Imagen descargada: mandala por WhatsApp":"Imágenes descargadas: mandalas por WhatsApp");
-  }).catch(function(){btn.disabled=false;btn.textContent="Compartir";toast("No se pudo preparar el registro");});
+  }).catch(function(){btn.disabled=false;btn.textContent="Enviar a Mauro por WhatsApp";toast("No se pudo preparar el registro");});
 }
 
 function render(){
-  document.querySelectorAll("nav button").forEach(function(b){if(b.getAttribute("data-view")===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
-  document.getElementById("subtitle").textContent=view==="dia"?"Sacale una foto a cada comida antes de empezar.":"Mandale tu registro a tu médico.";
+  document.getElementById("subtitle").textContent=view==="dia"?"Sacale una foto a cada comida antes de empezar.":"Mandale tu registro a Mauro.";
   var p=view==="dia"?renderDia():renderCompartir();
   p.catch(function(){main.innerHTML='<div class="banner"><div><b>Este navegador no permite guardar fotos.</b> Abrí la app desde Safari o Chrome e instalala en la pantalla de inicio.</div></div>';});
   main.scrollTop=0;
 }
-document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");render();};});
+/* Botón fijo de la base: en Mis comidas lleva a elegir los días; ahí mismo arma las imágenes y abre el menú para compartir por WhatsApp. */
+document.getElementById("sendMauro").onclick=function(){
+  if(view==="dia"){view="compartir";render();return;}
+  var sel=Object.keys(shareSel||{}).filter(function(d){return shareByDay[d];}).sort();
+  if(!Object.keys(shareByDay).length){toast("Todavía no tenés comidas registradas");return;}
+  if(!sel.length){toast("Elegí al menos un día");return;}
+  doShare(sel.map(function(d){return {day:d,meals:shareByDay[d]};}),this);
+};
 render();
 if("serviceWorker" in navigator){try{
   /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */
