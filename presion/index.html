@@ -72,6 +72,7 @@ th{font-size:13px;color:var(--muted);font-weight:700}
 .sheet-bg.open{display:flex}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto}
 .sheet h3{margin:0;font-size:22px}
+.sheet > .stop{position:sticky;top:0;z-index:3;flex:none;background:var(--card);margin:-18px -18px 0;padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .quick{display:flex;gap:6px;flex-wrap:wrap}
 .quick button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:15px}
 .quick button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -279,7 +280,8 @@ function readForm(pfx,quiet){
 
 function renderAnotar(){
   var h=topNotices();
-  h+='<div class="card"><h3>Nueva medición</h3>'+formHTML(null,"f")+'<button class="btn big" id="fSave" style="margin-top:14px">Guardar medición</button></div>';
+  h+='<div class="card"><h3>Nueva medición</h3><button class="btn big" id="fSave" style="margin-bottom:14px">Guardar medición</button>'+formHTML(null,"f")+'</div>';
+  if(S.regs.length&&!S.demo)h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus mediciones de las últimas dos semanas y tus promedios semanales. Vos decidís si lo mandás.</p></div>';
   if(S.regs.length){
     var ss=sorted(),last7=S.regs.filter(function(r){return r.date>addDays(today(),-7);}),a7=mean(last7);
     h+='<div class="card"><h3>Últimos 7 días</h3>';
@@ -293,6 +295,7 @@ function renderAnotar(){
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
   bindForm("f");
+  var sd=document.getElementById("sendDoc");if(sd)sd.onclick=sendDoc;
   document.getElementById("fSave").onclick=function(){
     var r=readForm("f");if(typeof r==="string"){toast(r);return;}
     if(S.demo)S=blank();
@@ -318,10 +321,8 @@ function renderRegistros(){
   h+="</tbody></table></div></div>";
   h+='<p class="muted" style="margin:0">Máxima/mínima en mmHg. Tocá la fecha para corregir o borrar una medición.</p>';
   if(ss.length>regLimit)h+='<button class="btn ghost" id="more">Ver mediciones anteriores</button>';
-  h+='<div><button class="btn" id="sendDoc" style="width:100%;background:#25D366;color:#fff;padding:16px;font-size:19px">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus mediciones de las últimas dos semanas y tus promedios semanales. Vos decidís si lo mandás.</p></div>';
   main.innerHTML=h;
   var mo=document.getElementById("more");if(mo)mo.onclick=function(){regLimit+=60;render();};
-  document.getElementById("sendDoc").onclick=sendDoc;
 }
 
 /* Gráfico de dos líneas: máxima y mínima */
@@ -432,7 +433,7 @@ sheetBg.addEventListener("click",function(e){if(e.target===sheetBg)closeSheet();
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
 function openEdit(id){
   var r=null;S.regs.forEach(function(x){if(x.id===id)r=x;});if(!r)return;
-  sheet.innerHTML='<h3 id="sheetTitle">Corregir medición</h3>'+formHTML(r,"e")+'<div class="row"><button class="btn ghost" id="eCancel">Cancelar</button><button class="btn" id="eSave">Guardar</button></div><button class="icon-btn" id="eDel" style="align-self:center">Borrar esta medición</button>';
+  sheet.innerHTML='<div class="stop"><h3 id="sheetTitle">Corregir medición</h3><div class="row"><button class="btn ghost" id="eCancel">Cancelar</button><button class="btn" id="eSave">Guardar</button></div></div>'+formHTML(r,"e")+'<button class="icon-btn" id="eDel" style="align-self:center">Borrar esta medición</button>';
   sheetBg.classList.add("open");sheet.scrollTop=0;bindForm("e");
   document.getElementById("eCancel").onclick=closeSheet;
   document.getElementById("eDel").onclick=function(){confirmSheet("¿Borrar la medición del "+dayLabel(r.date)+" a las "+r.time+"?","Borrar",function(){S.regs=S.regs.filter(function(x){return x.id!==id;});save();render();});};
