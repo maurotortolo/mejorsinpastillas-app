@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25348F">
+<title>Otros registros importantes</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mejor Sin Pastillas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: pantalla intermedia de Otros registros importantes, una tarjeta por registro. */
+:root{--navy:#25348F;--green:#2F6B5B;--mint:#D6EFE6;--bg:#F5F6FA;--card:#FFFFFF;--ink:#1C2033;--muted:#5D6478;--line:#DDE1EC;
+  --font:"Carlito",Calibri,"Segoe UI",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme: dark){:root{--navy:#8E9CF0;--green:#7CC9AE;--mint:#1F3A33;--bg:#11131C;--card:#1A1D2A;--ink:#E9EBF3;--muted:#A3A9BD;--line:#2C3042;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.4}
+.wrap{max-width:560px;margin:0 auto}
+header{background:#25348F;color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 22px}
+header .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;color:#fff;text-decoration:none}
+.tool span.last{display:block;color:var(--green);font-size:14px;font-weight:700;margin-top:2px}
+header h1{margin:4px 0 0;font-size:28px;text-wrap:balance}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+main{padding:18px 16px 28px;display:flex;flex-direction:column;gap:12px}
+a.tool,div.tool{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:inherit}
+a.tool:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.tool .ic{flex:none;width:48px;height:48px;border-radius:12px;background:var(--mint);display:grid;place-items:center;color:var(--green)}
+.tool .ic svg{width:28px;height:28px}
+.tool b{font-size:19px;display:block}
+.tool span.d{color:var(--muted);font-size:15px}
+.tool.soon{opacity:.6}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--line);color:var(--muted);margin-left:6px;vertical-align:2px}
+.note{color:var(--muted);font-size:14px;margin:6px 4px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="../">‹ Mejor Sin Pastillas</a>
+  <h1>Otros registros importantes</h1>
+  <p>Mediciones para seguir de cerca tu salud.</p>
+</header>
+<main>
+  <a class="tool" href="../presion/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M6.5 12h3l1.5-2.5 2 4 1.5-1.5h3"/></svg></span>
+    <span><b>Mi presión arterial</b><span class="d">Anotá tus mediciones con fecha y hora, y mirá cómo evoluciona.</span><span class="last" id="lastP"></span></span>
+  </a>
+  <a class="tool" href="../composicion/">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M8 21l1-7-2-1 1.5-5h7L17 13l-2 1 1 7"/><path d="M10.5 11h3" opacity=".6"/></svg></span>
+    <span><b>Mi composición corporal</b><span class="d">Tus informes de InBody: músculo, grasa y su evolución.</span></span>
+  </a>
+  <p class="note">Tus registros se guardan solo en este teléfono, no se envían a ningún lado. Esta app no reemplaza la indicación de tu médico.</p>
+</main>
+<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>
+</div>
+<script>
+(function(){
+/* Muestra la fecha de la última medición de presión (solo lee, no modifica). */
+var M=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+try{var P=JSON.parse(localStorage.getItem("msp_presion_v1")||"null");
+  if(P&&!P.demo&&P.regs&&P.regs.length){var u=P.regs.reduce(function(a,r){var k=(r.date||"")+" "+(r.time||"");return k>a?k:a;},"");
+    if(u.trim()){var p=u.split(" ")[0].split("-");document.getElementById("lastP").textContent="Última medición: "+(+p[2])+" "+M[+p[1]-1];}}
+}catch(e){}
+})();
+if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(function(){});}catch(e){}}
+</script>
+</body>
+</html>
