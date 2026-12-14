@@ -3,7 +3,8 @@
 Herramientas digitales del *Cuaderno de trabajo para nuevos hábitos* (Dr. Mauro Tortolo).
 
 - `index.html`: portada de la app.
-- `habitos/`: Formando hábitos, con acceso a Tus valores y Batallas mentales.
+- `habitos/`: Formando hábitos, organizado como el cuaderno: **Los cimientos** (Primer faro, Tu yo futuro, Tu persona ideal, El puente) y **La obra** (consola inicial, Elegí tus ladrillos, Acciones comprometidas, Cuando… entonces…, Tu versión mínima, Tu oasis grupal, Arquitecto de tu entorno, Premio al esfuerzo, Superá los obstáculos, Tus frases ancla, Barreras y desvíos y El plano de tu casa). El libro de obra queda en Mi día, Mi entrenamiento, etc.
+- `cuaderno/`: las actividades del cuaderno que no tienen carpeta propia, una por pantalla (`cuaderno/#id`). `defs.js` define cada actividad (textos, campos) y la usan también `habitos/`. Guarda en `msp_cuaderno_v1` (`a[actividad][conjunto]` = lista de bloques; los registros llevan `d` fecha y, en ¿Hambre o antojo?, `h` hora). Las frases ancla y el nombre de la voz interior se guardan en `msp_batallas_v1` (`anclas`, `voz`), compartidos con Batallas mentales. Todo se guarda solo mientras se escribe y cada cuadro tiene Dictar.
 - `valores/`: la casa del cuaderno con los tres SER en los cimientos (clave `msp_valores_v1`; `dims` guarda `ser`, `det` y `porque`). Batallas mentales la lee.
 - `batallas/`: Batallas mentales, guía de cinco pasos para el momento de la tentación, registro y evolución (clave `msp_batallas_v1`; `regs` guarda cada batalla y `cur` la que está en curso).
 - `entrenamiento/`: Registro de mi entrenamiento, con acceso a fuerza y cardio.
