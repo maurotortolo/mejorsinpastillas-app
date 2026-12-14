@@ -11,6 +11,7 @@ Herramientas digitales del *Cuaderno de trabajo para nuevos hábitos* (Dr. Mauro
 - `cardio/`: registro mensual de cardio (clave `msp_cardio_v1`; `months` guarda promedios y mejor sesión de cada mes; `sessions` queda de la primera versión y se convierte sola).
 - `planilla/`: La salud de mi día, registro diario de hábitos con vista semanal (La salud de mi semana) (clave `msp_planilla_v1`).
 - `presion/`: registro de presión arterial (clave `msp_presion_v1`; `regs` guarda cada medición con fecha, hora, 1ª y 2ª medición, pulso y comentarios).
+- `diario/`: Mi diario, basado en El Diario de los 6 Minutos (Dominik Spenst): rutina de la mañana y de la noche, tres cuadros cada una con dictado y explicación, Releer, Evolución y la guía breve («Conocé más») (clave `msp_diario_v1`; `d` guarda cada día con `grat`, `dia`, `afir`, `buena`, `mejor`, `lindas`).
 - `examenes/`: los 12 mini exámenes del Anexo (clave `msp_examenes_v1`, solo guarda resultados).
 - `sw.js`: funcionamiento sin conexión. Al publicar una versión nueva, cambiar `VERSION`.
 

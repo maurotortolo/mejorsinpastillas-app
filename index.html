@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* Layout: portada de la app. Mi día a todo el ancho, Mi entrenamiento y Mis comidas a medias, Formando hábitos y Otros registros; abajo, enlaces chicos. Todo entra sin scrollear. */
+/* Layout: portada de la app. Mi día a todo el ancho, Mi entrenamiento, Mis comidas y Mi diario en una fila de tres, Formando hábitos y Otros registros; abajo, enlaces chicos. Todo entra sin scrollear. */
 :root{--navy:#25348F;--green:#2F6B5B;--mint:#D6EFE6;--bg:#F5F6FA;--card:#FFFFFF;--ink:#1C2033;--muted:#5D6478;--line:#DDE1EC;
   --font:"Carlito",Calibri,"Segoe UI",system-ui,sans-serif;color-scheme:light}
 @media (prefers-color-scheme: dark){:root{--navy:#8E9CF0;--green:#7CC9AE;--mint:#1F3A33;--bg:#11131C;--card:#1A1D2A;--ink:#E9EBF3;--muted:#A3A9BD;--line:#2C3042;color-scheme:dark}}
@@ -42,9 +42,9 @@ a.tool.big .ic{background:rgba(255,255,255,.16);color:#fff;width:52px;height:52p
 a.tool.big .ic svg{width:30px;height:30px}
 a.tool.big b{font-size:24px}
 @media (prefers-color-scheme: dark){a.tool.big{color:#11131C}a.tool.big .ic{background:rgba(0,0,0,.14);color:#11131C}}
-.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-a.tool.half{flex-direction:column;justify-content:center;gap:8px;text-align:center;padding:14px 8px;min-height:108px}
-a.tool.half b{font-size:18px;line-height:1.15}
+.dos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+a.tool.half{flex-direction:column;justify-content:center;gap:8px;text-align:center;padding:14px 2px;min-height:108px}
+a.tool.half b{font-size:16px;line-height:1.15}
 .links{display:flex;justify-content:center;align-items:center;gap:10px;margin:4px 0 0;font-size:15px;white-space:nowrap}
 .links a{color:var(--navy);font-weight:700;text-decoration:none;padding:6px 2px}
 .links span{color:var(--muted)}
@@ -91,6 +91,10 @@ table.res td b{color:var(--green)}
     <a class="tool half" href="comidas/">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
       <b>Mis comidas</b>
+    </a>
+    <a class="tool half" href="diario/">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M4 7h4M4 12h4M4 17h4M11 8h4"/></svg></span>
+      <b>Mi diario</b>
     </a>
   </div>
   <a class="tool" href="habitos/">
