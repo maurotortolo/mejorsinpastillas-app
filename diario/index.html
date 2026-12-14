@@ -51,9 +51,11 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .rut{border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
 .rut.man{background:var(--sun)}
 .rut.noc{background:var(--night)}
-.rut h2{margin:0;font-size:21px;display:flex;align-items:center;gap:8px}
+.rut h2{margin:0;font-size:21px;display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
 .rut h2 svg{width:24px;height:24px;flex:none}
-.rut h2 .cnt{margin-left:auto;font-size:13px;font-weight:700;color:var(--muted);background:var(--card);border-radius:999px;padding:2px 10px}
+.rut h2 .tt{min-width:0;flex:1 1 auto}
+.rut h2 .cnt{margin-left:auto;flex:none;white-space:nowrap;font-size:13px;font-weight:700;color:var(--muted);background:var(--card);border-radius:999px;padding:2px 10px}
+@media (max-width:380px){.rut h2{font-size:19px;gap:6px}.rut h2 .cnt{padding:2px 8px}}
 .rut h2 .cnt.ok{color:#fff;background:var(--green)}
 @media (prefers-color-scheme: dark){.rut h2 .cnt.ok{color:#11131C}}
 .rut .ahora{font-size:12px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.08em}
@@ -200,7 +202,7 @@ function renderHoy(){
   h+='<div class="daynav"><button id="prev" aria-label="Día anterior">‹</button><div class="lbl"><b>'+(esHoy?"Hoy":dia===addDays(hoy(),-1)?"Ayer":largo(dia).replace(/^./,function(c){return c.toUpperCase();}))+"</b><span>"+(esHoy||dia===addDays(hoy(),-1)?largo(dia):pd(dia).getFullYear())+'</span></div><button id="next" aria-label="Día siguiente"'+(esHoy?" disabled":"")+">›</button></div>";
   RUT.forEach(function(r){
     var n=cuenta(e,r.k),ahora=esHoy&&((r.k==="man"&&!noche)||(r.k==="noc"&&noche));
-    h+='<section class="rut '+r.k+'" id="sec_'+r.k+'">'+(ahora?'<span class="ahora">Es el momento</span>':"")+"<h2>"+r.ic+esc(r.t)+'<span class="cnt'+(n===3?" ok":"")+'">'+(n===3?"✓ Completa":n+" de 3")+'</span></h2><p class="muted" style="margin:-8px 0 0">'+esc(r.sub)+"</p>";
+    h+='<section class="rut '+r.k+'" id="sec_'+r.k+'">'+(ahora?'<span class="ahora">Es el momento</span>':"")+"<h2>"+r.ic+'<span class="tt">'+esc(r.t)+'</span><span class="cnt'+(n===3?" ok":"")+'">'+(n===3?"✓ Completa":n+" de 3")+'</span></h2><p class="muted" style="margin:-8px 0 0">'+esc(r.sub)+"</p>";
     r.q.forEach(function(q){
       h+='<div class="q"><div class="top"><label for="f_'+q.k+'">'+esc(q.l)+"<small>"+esc(q.s)+'</small></label><button class="info" type="button" aria-expanded="false" aria-controls="ay_'+q.k+'" data-ay="'+q.k+'">¿Cómo?</button></div>';
       h+='<div class="ayuda" id="ay_'+q.k+'" hidden>'+q.ay+"</div>";
