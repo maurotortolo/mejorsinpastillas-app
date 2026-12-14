@@ -345,20 +345,43 @@ function dayImage(day,meals){
       y+=b.h+56;
     });
     x.fillStyle="#5D6478";x.font="26px "+F;x.textAlign="center";x.fillText("Mejor sin pastillas · app.mejorsinpastillas.com",W/2,H-30);
-    return new Promise(function(res){c.toBlob(function(bl){res(new File([bl],"comidas-"+day+".jpg",{type:"image/jpeg"}));},"image/jpeg",0.85);});
+    return new Promise(function(res,rej){c.toBlob(function(bl){c.width=c.height=0;if(!bl){rej(new Error("blob"));return;}res(new File([bl],"comidas-"+day+".jpg",{type:"image/jpeg"}));},"image/jpeg",0.85);});
   });
 }
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+/* Arma las imágenes de a un día por vez (en paralelo, con muchas fotos, el iPhone se queda sin memoria y la pantalla queda en blanco).
+   Después muestra una hoja con un botón propio para compartir: el teléfono solo abre el menú de compartir si se llama justo al tocar un botón. */
+var WA="5493462306304", shareFiles=[], shareUrls=[];
+function freeShare(){shareUrls.forEach(function(u){URL.revokeObjectURL(u);});shareUrls=[];}
+function seqImages(sel){
+  var out=[];
+  return sel.reduce(function(p,s){return p.then(function(){return dayImage(s.day,s.meals).then(function(f){out.push(f);});});},Promise.resolve()).then(function(){return out;});
+}
+function canShareFiles(files){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:files}));}catch(e){return false;}}
 function doShare(sel,btn){
   btn.disabled=true;btn.textContent="Preparando…";
-  var fontsReady=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
-  fontsReady.then(function(){return Promise.all(sel.map(function(s){return dayImage(s.day,s.meals);}));}).then(function(files){
-    btn.disabled=false;btn.textContent="Enviar a Mauro por WhatsApp";
-    var nm=getName(),txt="Mi registro de comidas"+(nm?" ("+nm+")":"")+": "+sel.map(function(s){return shortDate(s.day);}).join(", ")+".";
-    try{if(navigator.canShare&&navigator.canShare({files:files})){navigator.share({files:files,title:"Mis comidas",text:txt}).catch(function(){});return;}}catch(e){}
-    files.forEach(function(f){var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();});
-    toast(files.length===1?"Imagen descargada: mandala por WhatsApp":"Imágenes descargadas: mandalas por WhatsApp");
-  }).catch(function(){btn.disabled=false;btn.textContent="Enviar a Mauro por WhatsApp";toast("No se pudo preparar el registro");});
+  var fontsReady=document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,1500);})]):Promise.resolve();
+  function reset(){btn.disabled=false;btn.textContent="Enviar a Mauro por WhatsApp";}
+  fontsReady.then(function(){return seqImages(sel);}).then(function(files){
+    reset();shareFiles=files;freeShare();
+    var n=files.length,share=canShareFiles(files);
+    var h='<h3 id="sheetTitle">'+(n===1?"Tu imagen está lista":"Tus "+n+" imágenes están listas")+'</h3>';
+    if(share)h+='<p style="margin:0">Tocá <b>Enviar por WhatsApp</b>, elegí WhatsApp y después el chat de Mauro.</p><div class="btnrow"><button class="btn" id="shGo" style="background:#25D366">Enviar por WhatsApp</button></div>';
+    else h+='<p style="margin:0">Mantené apretada cada imagen y elegí <b>Compartir</b> (o <b>Guardar</b> y después adjuntala en el chat de Mauro).</p>';
+    h+='<div style="display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto">'+files.map(function(f,i){var u=URL.createObjectURL(f);shareUrls.push(u);return '<img alt="Registro de comidas '+(i+1)+'" src="'+u+'" style="width:100%;border-radius:10px;border:1px solid var(--line)">';}).join("")+"</div>";
+    if(!share)h+='<div class="btnrow"><a class="btn" style="background:#25D366;text-align:center;text-decoration:none" href="https://wa.me/'+WA+'">Abrir el chat de Mauro</a></div>';
+    h+='<button class="link" id="shClose">Cerrar</button>';
+    sheet.innerHTML=h;sheetBg.classList.add("open");
+    on("shClose",function(){closeSheet();freeShare();});
+    on("shGo",function(){
+      try{
+        navigator.share({files:shareFiles,title:"Mis comidas"}).then(function(){closeSheet();freeShare();toast("¡Listo!");},function(err){
+          if(err&&err.name==="AbortError")return;
+          toast("No se pudo abrir el menú. Mantené apretada la imagen y elegí Compartir.");
+        });
+      }catch(e){toast("No se pudo abrir el menú. Mantené apretada la imagen y elegí Compartir.");}
+    });
+  }).catch(function(){reset();toast("No se pudo preparar el registro");});
 }
 
 function render(){
