@@ -206,9 +206,12 @@ var BASE_EX={
   pm:{name:"Peso muerto convencional"}, pm2:{name:"Otro peso muerto",variant:true},
   sq:{name:"Sentadilla con barra atrás"}, sq2:{name:"Otra sentadilla",variant:true},
   pp:{name:"Press plano"}, pi:{name:"Press inclinado"},
-  remo:{name:"Remo",variant:true}, dom:{name:"Dominadas",bw:true},
+  remo:{name:"Remo",variant:true,pre:"Remo "}, dom:{name:"Dominadas",bw:true,variant:true,pre:"Dominadas "},
   gr:{name:"Caminata de granjero",unit:"m"}
 };
+/* Ejercicios con nombre de variante libre (dom: variante inicial, por ejemplo con banda elástica o negativas). */
+var VAR_IDS=["pm2","sq2","remo","dom"];
+function varPH(id){return {remo:"Variante de remo (opcional)",pm2:"¿Cuál? Por ejemplo, peso muerto rumano",sq2:"¿Cuál? Por ejemplo, sentadilla búlgara",dom:"Variante inicial (opcional): con banda elástica, negativas…"}[id];}
 var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -229,10 +232,10 @@ function demo(){
   Object.keys(plan).forEach(function(ex){plan[ex].forEach(function(kg,i){add(ex,(3-i)*30+3,kg,reps[ex]+(i===3?1:0));});});
   var notes={};notes[monthKey(shiftDate(-33))]="Esguince de tobillo izquierdo a mitad de mes. Faltó dos semanas y bajamos la carga en piernas.";notes[monthKey(shiftDate(-3))]="Volvió a entrenar completo, sin dolor.";
   var lastM=shiftDate(-3);logs.forEach(function(l){if(l.date===lastM&&l.ex!=="gr")l.by="Lucía Gómez";});
-  return {v:1,demo:true,prof:"Lucía Gómez",plazo:"6",names:{remo:"a un brazo",pm2:"",sq2:""},logs:logs,nextId:id,notes:notes,
+  return {v:1,demo:true,prof:"Lucía Gómez",plazo:"6",names:{remo:"a un brazo",pm2:"",sq2:"",dom:""},logs:logs,nextId:id,notes:notes,
     goals:{tp:{ex:"pm",kg:80,n:8},ep:{ex:"sq",kg:70,n:8},eb:{ex:"pp",kg:45,n:8},tb:{ex:"remo",kg:30,n:10}}};
 }
-function blank(){return {v:1,demo:false,prof:"",plazo:"",names:{remo:"",pm2:"",sq2:""},logs:[],nextId:1,goals:{},notes:{}};}
+function blank(){return {v:1,demo:false,prof:"",plazo:"",names:{remo:"",pm2:"",sq2:"",dom:""},logs:[],nextId:1,goals:{},notes:{}};}
 var S;
 var APP_SCHEMA=1;
 function migrate(d){if(!d||typeof d!=="object")return blank();if(!d.v)d.v=1;/* futuras versiones: convertir aquí, nunca borrar campos */ if(!d.names)d.names={remo:"",pm2:"",sq2:""};if(!d.goals)d.goals={};if(!d.notes||typeof d.notes!=="object")d.notes={};if(!d.logs)d.logs=[];if(!d.nextId)d.nextId=d.logs.reduce(function(m,l){return Math.max(m,l.id+1);},1);return d;}
@@ -241,7 +244,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 var storageOK=true;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;}}
 
-function exName(id){var b=BASE_EX[id];if(b.variant&&S.names[id]){return (id==="remo"?"Remo ":"")+S.names[id];}return b.name;}
+function exName(id){return nameWith(S.names,id);}
 function unit(id){return BASE_EX[id].unit==="m"?"m":"rep";}
 function logsOf(id){return S.logs.filter(function(l){return l.ex===id;}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id;});}
 function better(a,b){return !b||a.kg>b.kg||(a.kg===b.kg&&a.n>b.n);}
@@ -339,7 +342,7 @@ function openMonth(k){
     p.ex.forEach(function(id){
       var cur=bestIn(id,k), ref=refMark(id,k), u=unit(id);
       h+='<div class="mex" data-ex="'+id+'"><div class="mname">'+esc(exName(id))+"</div>";
-      if(BASE_EX[id].variant)h+='<input type="text" data-f="var" value="'+esc(S.names[id]||"")+'" placeholder="'+(id==="remo"?"Variante de remo (opcional)":id==="pm2"?"¿Cuál? Por ejemplo, peso muerto rumano":"¿Cuál? Por ejemplo, sentadilla búlgara")+'" aria-label="Variante de '+esc(exName(id))+'" style="margin-bottom:6px">';
+      if(BASE_EX[id].variant)h+='<input type="text" data-f="var" value="'+esc(S.names[id]||"")+'" placeholder="'+varPH(id)+'" aria-label="Variante de '+esc(exName(id))+'" style="margin-bottom:6px">';
       var prevHtml=ref?'<div class="prev">'+shortMark(ref.l,id)+(u==="m"?"":" rep")+(ref.k!==prevK?"<small>último: "+monthLabel(ref.k)+"</small>":"")+"</div>":'<div class="prev none">Sin registro</div>';
       var dt=cur?deltaTxt(cur.kg,cur.n,ref&&ref.l,id):{c:"",t:""};
       if(cur&&cur.by)dt.t=(dt.t?dt.t+" · ":"")+"cargado por "+cur.by;
@@ -498,8 +501,8 @@ function renderMetas(){
 
 function renderMas(){
   var h='<div class="card"><h3>Tus datos</h3><label for="prof">Profesional a cargo del plan</label><input id="prof" type="text" value="'+esc(S.prof||"")+'" placeholder="Nombre de tu entrenador o entrenadora"></div>';
-  h+='<div class="card"><h3>Nombres de tus variantes</h3><p class="muted" style="margin:0 0 10px">Por ejemplo: peso muerto rumano, sentadilla búlgara, remo a un brazo, remo Pendlay o remo con apoyo en banco (seal row).</p>'+
-    [["pm2","Otro peso muerto"],["sq2","Otra sentadilla"],["remo","Remo"]].map(function(a){return '<label for="nm_'+a[0]+'">'+a[1]+'</label><input id="nm_'+a[0]+'" data-name="'+a[0]+'" type="text" value="'+esc(S.names[a[0]]||"")+'" style="margin-bottom:10px">';}).join("")+"</div>";
+  h+='<div class="card"><h3>Nombres de tus variantes</h3><p class="muted" style="margin:0 0 10px">Por ejemplo: peso muerto rumano, sentadilla búlgara, remo a un brazo, remo Pendlay o remo con apoyo en banco (seal row). Si todavía no hacés dominadas completas, anotá tu variante inicial: con banda elástica, negativas o con salto.</p>'+
+    [["pm2","Otro peso muerto"],["sq2","Otra sentadilla"],["remo","Remo"],["dom","Dominadas: variante inicial"]].map(function(a){return '<label for="nm_'+a[0]+'">'+a[1]+'</label><input id="nm_'+a[0]+'" data-name="'+a[0]+'" type="text" value="'+esc(S.names[a[0]]||"")+'"'+(a[0]==="dom"?' placeholder="Por ejemplo, con banda elástica o negativas"':"")+' style="margin-bottom:10px">';}).join("")+"</div>";
   h+='<div class="card" id="bkCard"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px"><b>¿Por qué es importante?</b> Tus registros se guardan solo en este teléfono: no hay una cuenta ni una nube que los respalde. Si cambiás o perdés el teléfono, o se borran los datos del navegador, se pierden. Una vez por mes, guardá una copia, por ejemplo mandándotela por WhatsApp o guardándola en Drive.</p><div class="row"><button class="btn" id="bkFile">Guardar copia de seguridad</button></div><div class="row" style="margin-top:8px"><button class="btn sec" id="bkCopy">Copiar como texto</button></div><label for="bkUp" style="margin-top:12px">Para recuperar tus datos, elegí el archivo de tu copia</label><input id="bkUp" type="file" accept=".json,application/json,text/plain"><label for="bkIn" style="margin-top:12px">O pegá acá la copia en texto</label><textarea id="bkIn" rows="3"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkLoad">Recuperar datos</button></div></div>';
   h+='<div class="card"><h3>Antes de empezar</h3><p class="muted" style="margin:0">Esta app es una ayuda para registrar tu entrenamiento y no reemplaza la indicación de tu médico ni de tu entrenador. Si tenés una lesión, dolor en el pecho, falta de aire o mareos al entrenar, pará y consultá.</p></div>';
   h+='<div class="card"><h3>Borrar todo</h3><p class="muted" style="margin:0 0 10px">Elimina todos tus registros y metas de este teléfono.</p><button class="btn ghost" id="wipe">Borrar todos mis datos</button></div>';
@@ -571,7 +574,7 @@ function openLog(id){
   var kg=last?last.kg:(BASE_EX[id].bw?0:20), n=last?last.n:(u==="m"?30:8);
   var variant=BASE_EX[id].variant;
   var h='<h3 id="sheetTitle">'+esc(exName(id))+"</h3>";
-  if(variant)h+='<div><label for="lgVar">Variante (opcional)</label><input id="lgVar" type="text" value="'+esc(S.names[id]||"")+'" placeholder="'+(id==="remo"?"Por ejemplo, a un brazo, Pendlay o seal row":id==="pm2"?"Por ejemplo, peso muerto rumano":"Por ejemplo, sentadilla búlgara")+'"></div>';
+  if(variant)h+='<div><label for="lgVar">'+(id==="dom"?"Variante inicial (opcional)":"Variante (opcional)")+'</label><input id="lgVar" type="text" value="'+esc(S.names[id]||"")+'" placeholder="'+(id==="remo"?"Por ejemplo, a un brazo, Pendlay o seal row":id==="pm2"?"Por ejemplo, peso muerto rumano":id==="dom"?"Por ejemplo, con banda elástica o negativas":"Por ejemplo, sentadilla búlgara")+'"></div>';
   h+='<div><label for="lgKg">Kilos'+(BASE_EX[id].bw?" agregados (0 si es solo con tu peso)":"")+(u==="m"?" en cada mano":"")+'</label><div class="stepper"><button type="button" data-step="kg" data-d="-2.5" aria-label="Restar 2,5 kilos">−</button><input id="lgKg" type="text" inputmode="decimal" autocomplete="off" value="'+decStr(kg)+'"><button type="button" data-step="kg" data-d="2.5" aria-label="Sumar 2,5 kilos">+</button></div><div class="quick" style="margin-top:6px"><button type="button" data-step="kg" data-d="-1">−1 kg</button><button type="button" data-step="kg" data-d="1">+1 kg</button><button type="button" data-step="kg" data-d="5">+5 kg</button></div></div>';
   h+='<div><label for="lgN">'+(u==="m"?"Metros recorridos":"Repeticiones")+'</label><div class="stepper"><button type="button" data-step="n" data-d="'+(u==="m"?-5:-1)+'" aria-label="Restar">−</button><input id="lgN" type="number" inputmode="numeric" min="0" value="'+n+'"><button type="button" data-step="n" data-d="'+(u==="m"?5:1)+'" aria-label="Sumar">+</button></div></div>';
   h+='<div><label for="lgDate">Fecha</label><input id="lgDate" type="date" value="'+today()+'" max="'+today()+'"></div>';
@@ -609,7 +612,7 @@ var cf={p:"",m:null,vals:{},names:{},obs:""};
 function baseURL(){return location.origin+location.pathname;}
 function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)));}
-function nameWith(names,id){var b=BASE_EX[id];if(b.variant&&names&&names[id])return (id==="remo"?"Remo ":"")+names[id];return b.name;}
+function nameWith(names,id){var b=BASE_EX[id];if(b.variant&&names&&names[id])return (b.pre||"")+names[id];return b.name;}
 function marcaTxt(id,kg,n){return (kg?num(kg)+" kg":(BASE_EX[id].bw?"peso corporal":"0 kg"))+" × "+n+" "+(unit(id)==="m"?"m":"rep");}
 function parsePayload(s){
   var m=/[#&?]c=([A-Za-z0-9_-]+)/.exec(s||"");if(!m)return null;
@@ -618,7 +621,7 @@ function parsePayload(s){
   var d={};Object.keys(o.d||{}).forEach(function(id){if(!BASE_EX.hasOwnProperty(id))return;var a=o.d[id];if(!Array.isArray(a))return;var kg=+a[0],n=parseInt(a[1],10);if(isFinite(kg)&&kg>=0&&kg<=1000&&n>=1&&n<=10000)d[id]=[Math.round(kg*10)/10,n];});
   var obs=typeof o.o==="string"?o.o.trim().slice(0,1000):"";
   if(!Object.keys(d).length&&!obs)return null;
-  var v={};["pm2","sq2","remo"].forEach(function(id){if(o.v&&typeof o.v[id]==="string"&&o.v[id].trim())v[id]=o.v[id].trim().slice(0,60);});
+  var v={};VAR_IDS.forEach(function(id){if(o.v&&typeof o.v[id]==="string"&&o.v[id].trim())v[id]=o.v[id].trim().slice(0,60);});
   return {m:o.m,e:typeof o.e==="string"?o.e.trim().slice(0,80):"",p:typeof o.p==="string"?o.p.trim().slice(0,80):"",d:d,v:v,o:obs};
 }
 function route(){
@@ -638,7 +641,7 @@ function openPaste(){
 }
 function openImport(P){
   var coach=P.e||"Tu entrenador";
-  var names={};["pm2","sq2","remo"].forEach(function(id){names[id]=S.names[id]||P.v[id]||"";});
+  var names={};VAR_IDS.forEach(function(id){names[id]=S.names[id]||P.v[id]||"";});
   var h='<h3 id="sheetTitle">Marcas de tu entrenador</h3>';
   h+='<p style="margin:0"><b>'+esc(coach)+'</b> cargó tus mejores marcas de <b>'+monthFull(P.m)+'</b>.'+(P.p?'<span class="by">Para: '+esc(P.p)+"</span>":"")+"</p>";
   if(isIOS()&&!standalone())h+='<div class="hint">¿Tenés la app instalada en la pantalla de inicio? En el iPhone, la app instalada guarda sus datos aparte. En ese caso, copiá el mensaje de tu entrenador, abrí la app desde la pantalla de inicio y tocá <b>Pegar marcas de mi entrenador</b>.</div>';
@@ -659,7 +662,7 @@ function openImport(P){
   document.getElementById("iNo").onclick=closeSheet;
   document.getElementById("iOk").onclick=function(){
     if(S.demo){var nm=S.names;S=blank();S.names=nm;}
-    ["pm2","sq2","remo"].forEach(function(id){if(!S.names[id]&&P.v[id])S.names[id]=P.v[id];});
+    VAR_IDS.forEach(function(id){if(!S.names[id]&&P.v[id])S.names[id]=P.v[id];});
     ids.forEach(function(id){
       var ch=sheet.querySelector('input[name="ch_'+id+'"]:checked');if(ch&&ch.value==="mine")return;
       var a=P.d[id],cur=bestIn(id,P.m);
@@ -711,7 +714,7 @@ function renderCoach(){
     p.ex.forEach(function(id){
       var cur=cf.vals[id],ref=cf.p?cRef(id,k):null,u=unit(id);
       h+='<div class="mex" data-ex="'+id+'"><div class="mname">'+esc(nameWith(cf.names,id))+"</div>";
-      if(BASE_EX[id].variant)h+='<input type="text" data-f="var" value="'+esc(cf.names[id]||"")+'" placeholder="'+(id==="remo"?"Variante de remo (opcional)":id==="pm2"?"¿Cuál? Por ejemplo, peso muerto rumano":"¿Cuál? Por ejemplo, sentadilla búlgara")+'" aria-label="Variante de '+esc(nameWith(cf.names,id))+'" style="margin-bottom:6px">';
+      if(BASE_EX[id].variant)h+='<input type="text" data-f="var" value="'+esc(cf.names[id]||"")+'" placeholder="'+varPH(id)+'" aria-label="Variante de '+esc(nameWith(cf.names,id))+'" style="margin-bottom:6px">';
       var prevHtml=ref?'<div class="prev">'+shortMark(ref.l,id)+(u==="m"?"":" rep")+(ref.k!==prevK?"<small>último: "+monthLabel(ref.k)+"</small>":"")+"</div>":'<div class="prev none">Sin registro</div>';
       var dt=cur?deltaTxt(cur[0],cur[1],ref&&ref.l,id):{c:"",t:""};
       h+='<div class="cmp">'+prevHtml+'<div><div class="mrow"><input type="text" inputmode="decimal" autocomplete="off" data-f="kg" value="'+decStr(cur?cur[0]:"")+'" aria-label="Kilos en '+esc(nameWith(cf.names,id))+'"><span>kg ×</span><input type="number" inputmode="numeric" min="1" data-f="n" value="'+(cur?cur[1]:"")+'" aria-label="'+(u==="m"?"Metros":"Repeticiones")+" en "+esc(nameWith(cf.names,id))+'"><span>'+(u==="m"?"m":"rep")+'</span></div><div class="dl '+dt.c+'" aria-live="polite">'+dt.t+"</div></div></div></div>";
