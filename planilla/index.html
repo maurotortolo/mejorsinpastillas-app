@@ -179,9 +179,12 @@ var PILARES=[
    {id:"pb",label:"Primer bocado",hint:"Horario",t:"time"},
    {id:"ub",label:"Último bocado",hint:"Horario",t:"time",late:true}]},
  {id:"fis",name:"Entrenamiento físico",rows:[
-   {id:"e1",label:"Ejercicio 1",t:"check",act:"fis"},
-   {id:"e2",label:"Ejercicio 2",t:"check",act:"fis"},
-   {id:"e3",label:"Ejercicio 3",t:"check",act:"fis"},
+   {id:"ef",label:"Sesión de entrenamiento de fuerza",short:"Fuerza",t:"check"},
+   {id:"ed",label:"Deporte",short:"Deporte",t:"check"},
+   {id:"er",label:"Caminata / running",short:"Cam/run",t:"check"},
+   {id:"en",label:"Natación",short:"Natación",t:"check"},
+   {id:"ec",label:"Ciclismo",short:"Ciclismo",t:"check"},
+   {id:"eo",label:"Otro",evo:"Otra actividad (spinning, zumba, pilates o stretching)",t:"check",act:"fis2"},
    {id:"pasos",label:"Pasos",hint:"Aproximados",t:"num",step:1000,unit:""}]},
  {id:"men",name:"Entrenamiento mental",rows:[
    {id:"med",label:"Meditación",hint:"Minutos",t:"num",step:5,unit:"min"},
@@ -191,7 +194,7 @@ var PILARES=[
    {id:"apag",label:"Apagado de pantallas",hint:"Hora · la noche anterior",t:"time",late:true},
    {id:"acos",label:"Me acosté",hint:"Hora · la noche anterior",t:"time",late:true},
    {id:"lev",label:"Me levanté",hint:"Hora · esta mañana",t:"time"},
-   {id:"dur",label:"Tiempo de sueño",hint:"Se calcula solo: desde que te acostaste hasta que te levantaste",t:"calc"},
+   {id:"dur",label:"Tiempo de sueño",t:"calc"},
    {id:"sue",label:"Calidad del sueño",hint:"De la última noche · 1 a 10",t:"scale"},
    {id:"sol",label:"Exposición al sol",hint:"Minutos",t:"num",step:5,unit:"min"}]},
  {id:"sin",name:"Síntomas específicos",intro:"<b>No es para todas las personas.</b> Completalo solo si estás siguiendo algún síntoma con tu médico o querés ver si mejora con tus hábitos. Si no es tu caso, salteá esta parte.<br><br>Elegí hasta cuatro síntomas y puntuá cada día cuánto te molestaron: 1 es casi nada y 10, la máxima intensidad.",rows:[
@@ -205,9 +208,12 @@ var ROWS={};PILARES.forEach(function(p){p.rows.forEach(function(r){r.pil=p.id;RO
 var ACTS=[["fuerza","Entrenamiento de fuerza","Fuerza"],["caminata","Caminata","Caminata"],["running","Running","Running"],["ciclismo","Ciclismo","Bici"],["spinning","Spinning","Spinning"],["natacion","Natación","Natación"],["deporte","Deporte","Deporte"],["yoga","Yoga, pilates o movilidad","Yoga"],["otro","Otro","Otro"]];
 var MENT=[["diario","Diario personal","Diario"],["oracion","Oración contemplativa","Oración"],["psico","Sesión de psicología","Psicología"],["coaching","Sesión de coaching","Coaching"],["constel","Sesión de constelaciones familiares","Constel."],["reiki","Reiki","Reiki"],["otro","Otro","Otro"]];
 var SINT=[["colicos","Cólicos/espasmos intestinales","Cólicos"],["diarrea","Diarrea","Diarrea"],["constip","Constipación","Constip."],["eructos","Eructos","Eructos"],["gases","Gases","Gases"],["acidez","Acidez/sensación de reflujo","Acidez"],["musculo","Dolor musculoesquelético","Dolor ME"],["cefalea","Cefalea/dolor de cabeza","Cefalea"],["fatiga","Fatiga","Fatiga"]];
-var LISTS={fis:ACTS,men:MENT,sin:SINT};
+/* Desde dic 2026 el entrenamiento físico tiene casillas fijas (FIS); "Otro" se elige de esta lista. ACTS queda para leer los registros viejos (e1, e2, e3). */
+var OTROS=[["spinning","Spinning","Spinning"],["zumba","Zumba","Zumba"],["pilates","Pilates","Pilates"],["stretching","Stretching","Stretching"]];
+var FIS=["ef","ed","er","en","ec","eo"];
+var LISTS={fis:ACTS,fis2:OTROS,men:MENT,sin:SINT};
 var OTRO_PH={fis:"¿Qué hiciste? Por ejemplo, remo o baile",men:"¿Qué hiciste? Por ejemplo, respiración o lectura espiritual"};
-function actL(id,i,L){L=LISTS[L]||ACTS;for(var k=0;k<L.length;k++)if(L[k][0]===id)return L[k][i||1];return "";}
+function actL(id,i,L){var LL=LISTS[L]||ACTS;for(var k=0;k<LL.length;k++)if(LL[k][0]===id)return LL[k][i||1];if(L==="fis2")return actL(id,i,"fis");return "";}
 /* Convierte un nombre escrito a mano en una opción de la lista (o en "Otro" con ese texto) */
 function nameToAct(x,id,txt){var t=txt.trim().toLowerCase();for(var k=0;k<MENT.length-1;k++){if(MENT[k][1].toLowerCase()===t||MENT[k][2].toLowerCase()===t){x.lastAct[id]=MENT[k][0];return;}}x.lastAct[id]="otro";x.lastTxt[id]=txt.trim();}
 var WEEKLY=[]; /* La cintura se quitó de Mi día (dic 2026). Los datos viejos (S.w[m].cint) se conservan sin mostrarse. */
@@ -236,8 +242,16 @@ function sleepMin(e){var a=tmin(e.acos,true),l=tmin(e.lev);if(a==null||l==null)r
 function dstr(m,short){m=Math.round(m);var h=Math.floor(m/60),mm=m%60;if(short)return h+"h"+String(mm).padStart(2,"0");return h+" h"+(mm?" "+mm+" min":"");}
 function mstr(m){m=Math.round(m)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
 
-function blank(){return {v:1,d:{},w:{},names:{},lastAct:{},lastTxt:{}};}
-function migrate(x){if(!x||typeof x!=="object")return blank();if(!x.v)x.v=1;if(!x.d)x.d={};if(!x.w)x.w={};if(!x.names)x.names={};if(!x.lastAct){x.lastAct={};x.lastTxt={};["e1","e2","e3"].forEach(function(k){if(x.names[k]){x.lastAct[k]="otro";x.lastTxt[k]=x.names[k];}});}if(!x.lastTxt)x.lastTxt={};["m2","m3"].forEach(function(k){if(x.names[k]&&!x.lastAct[k])nameToAct(x,k,x.names[k]);});return x;}
+function blank(){return {v:1,d:{},w:{},names:{},lastAct:{},lastTxt:{},fis2:true};}
+function migrate(x){if(!x||typeof x!=="object")return blank();if(!x.v)x.v=1;if(!x.d)x.d={};if(!x.w)x.w={};if(!x.names)x.names={};if(!x.lastAct){x.lastAct={};x.lastTxt={};["e1","e2","e3"].forEach(function(k){if(x.names[k]){x.lastAct[k]="otro";x.lastTxt[k]=x.names[k];}});}if(!x.lastTxt)x.lastTxt={};["m2","m3"].forEach(function(k){if(x.names[k]&&!x.lastAct[k])nameToAct(x,k,x.names[k]);});if(!x.fis2)migrateFis(x);return x;}
+/* Dic 2026: Ejercicio 1, 2 y 3 (con actividad elegida) pasan a casillas fijas. Se copian a los campos nuevos y los viejos (e1, e1a...) se conservan. */
+var OLD2FIS={fuerza:"ef",deporte:"ed",caminata:"er",running:"er",natacion:"en",ciclismo:"ec"};
+function migrateFis(x){
+  Object.keys(x.d).forEach(function(d){var e=x.d[d];["e1","e2","e3"].forEach(function(k){if(e[k]!==true)return;var a=e[k+"a"],nk=OLD2FIS[a];
+    if(nk){e[nk]=true;return;}
+    if(e.eo===true)return;e.eo=true;if(a){e.eoa=a;if(a==="otro"&&e[k+"t"])e.eot=e[k+"t"];}});});
+  x.fis2=true;
+}
 var S;
 try{var raw=localStorage.getItem(KEY);S=raw?migrate(JSON.parse(raw)):blank();}catch(e){S=blank();}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
@@ -248,7 +262,7 @@ var storageOK=true;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast("No se pudo guardar en este navegador");}if(window.MSPPush)MSPPush.reportarHecho();}
 
 function demo(){
-  var x=blank();x.demo=true;x.lastAct={e1:"fuerza",e2:"caminata",e3:"ciclismo",m2:"diario",m3:"oracion",s1:"gases",s2:"cefalea"};
+  var x=blank();x.demo=true;x.lastAct={eo:"pilates",m2:"diario",m3:"oracion",s1:"gases",s2:"cefalea"};
   var start=addDays(monday(today()),-35), seed=7;
   function rnd(){seed=(seed*9301+49297)%233280;return seed/233280;}
   for(var i=0;i<42;i++){
@@ -256,7 +270,7 @@ function demo(){
     var k=i/41, e={};
     e.qc=[50,60,70,80,90,100][Math.floor(rnd()*6)]; if(k<0.3&&rnd()<0.5)e.qc=[40,50,60][Math.floor(rnd()*3)];
     e.pb=(rnd()<0.5?"10:":"11:")+(rnd()<0.5?"00":"30"); e.ub=(rnd()<0.6?"20:":"21:")+(rnd()<0.5?"00":"30");
-    if(dow(day)%2===0&&rnd()<0.6+k*0.3){e.e1=true;e.e1a="fuerza";} if(rnd()<0.4+k*0.3){e.e2=true;e.e2a=rnd()<0.7?"caminata":"ciclismo";}
+    if(dow(day)%2===0&&rnd()<0.6+k*0.3)e.ef=true; if(rnd()<0.4+k*0.3){if(rnd()<0.7)e.er=true;else e.ec=true;} if(dow(day)===5&&rnd()<0.6)e.ed=true; if(dow(day)===3&&rnd()<0.3+k*0.4){e.eo=true;e.eoa="pilates";}
     e.pasos=Math.round((5000+k*3000+rnd()*3000)/500)*500;
     e.med=rnd()<0.4+k*0.4?(10+Math.round(rnd()*2)*5):0; if(rnd()<0.5){e.m2=true;e.m2a="diario";} if(rnd()<0.25+k*0.2){e.m3=true;e.m3a=i%7===3?"reiki":"oracion";}
     e.apag=(rnd()<0.5?"22:":"23:")+(rnd()<0.5?"00":"30");
@@ -310,7 +324,7 @@ function control(r,d){
   if(v!=null&&v!=="")h+='<button class="clear" data-clear="'+r.id+'">Borrar</button>';
   return h;
 }
-function durHTML(sm){return sm==null?'<span class="muted">Anotá a qué hora te acostaste y a qué hora te levantaste, y acá vas a ver cuánto dormiste.</span>':'<span class="calc">'+dstr(sm)+"</span>";}
+function durHTML(sm){return sm==null?"":'<span class="calc">'+dstr(sm)+"</span>";}
 function actControl(r,d){
   var cur=dayAct(d,r.id)||(S.lastAct&&S.lastAct[r.id])||"";
   var txt=(dayQ(d)[r.id+"t"])||(S.lastTxt&&S.lastTxt[r.id])||"";
@@ -439,7 +453,7 @@ function sendWeek(m){
 
 /* ---------- EVOLUCIÓN ---------- */
 var SPECIAL={tot:"Días de entrenamiento por semana",fza:"Días de fuerza por semana"};
-function trainDays(m,onlyF){var n=0;for(var i=0;i<7;i++){var d=addDays(m,i),e=dayQ(d);if(["e1","e2","e3"].some(function(k){return e[k]===true&&(!onlyF||e[k+"a"]==="fuerza");}))n++;}return n;}
+function trainDays(m,onlyF){var n=0;for(var i=0;i<7;i++){var d=addDays(m,i),e=dayQ(d);if(FIS.some(function(k){return e[k]===true&&(!onlyF||k==="ef");}))n++;}return n;}
 function symName(sid){return actL(sid,1,"sin");}
 function isSym(id){return String(id).indexOf("sx_")===0;}
 function weeklySeries(id){
@@ -584,7 +598,7 @@ function card24(cols,prevCols,sub){
   function line(lbl,a,b){return a==null?"":'<div>'+lbl+': <b>'+dstr(a)+"</b>"+(b!=null?' · antes '+dstr(b):"")+"</div>";}
   return '<div class="card evo"><h3>Mi día en 24 horas</h3><p class="muted" style="margin:0 0 8px">'+sub+'</p><div class="evosum">'+line("Ventana de comidas promedio",w.com,wp&&wp.com)+line("Sueño promedio",w.sue,wp&&wp.sue)+"</div>"+ch+"</div>";
 }
-function actsDay(d,rows){var e=dayQ(d),xs=[];rows.forEach(function(k){if(e[k]===true){var a=e[k+"a"];xs.push(a?(a==="otro"&&e[k+"t"]?esc(e[k+"t"]).slice(0,10):actL(a,2,ROWS[k].act)):"✓");}});return xs;}
+function actsDay(d,rows){var e=dayQ(d),xs=[];rows.forEach(function(k){if(e[k]===true){var a=e[k+"a"];if(ROWS[k].short){xs.push(ROWS[k].short);return;}xs.push(a?(a==="otro"&&e[k+"t"]?esc(e[k+"t"]).slice(0,10):actL(a,2,ROWS[k].act)):"✓");}});return xs;}
 function actGrid(title,rows,m,pm,curLbl){
   var any=false;
   function row(lbl,mm){return "<tr><th>"+lbl+"</th>"+wkDays(mm).map(function(d){var xs=actsDay(d,rows);if(xs.length)any=true;var rec=S.d[d]&&Object.keys(S.d[d]).length;return '<td class="'+(xs.length?"on":"")+'">'+(xs.length?xs.join(" + "):d>today()?"":rec?"—":"·")+"</td>";}).join("")+"</tr>";}
@@ -608,7 +622,7 @@ function evoDia(){
   function ch(id,title){var c=dayChart(id,title,A(id,cd),A(id,pdays),cd,pdays);if(!c)empty.push(title);return c;}
   function sec(t,c){return c?'<h2 class="evoh">'+t+"</h2>"+c:"";}
   h+=sec("Nutrición apropiada",ch("qc","Qué comer (% adecuado)")+ch("pb","Primer bocado (hora)")+ch("ub","Último bocado (hora)"));
-  h+=sec("Entrenamiento físico",actGrid("Ejercicio",["e1","e2","e3"],m,pm,curLbl)+ch("pasos","Pasos"));
+  h+=sec("Entrenamiento físico",actGrid("Ejercicio",FIS,m,pm,curLbl)+ch("pasos","Pasos"));
   h+=sec("Entrenamiento mental",ch("med","Meditación (minutos)")+actGrid("Otras prácticas",["m2","m3"],m,pm,curLbl));
   h+=sec("Conexión natural",ch("apag","Apagado de pantallas (hora)")+ch("acos","Me acosté (hora)")+ch("lev","Me levanté (hora)")+ch("dur","Tiempo de sueño (horas)")+ch("sue","Calidad del sueño (1 a 10)")+ch("sol","Exposición al sol (minutos)"));
   h+=sec("Peso",ch("peso","Peso (kg)"));
@@ -631,7 +645,7 @@ function evoSem(){
   PILARES.forEach(function(p){
     if(p.id==="sin")return;
     var c=p.id==="fis"?card("tot",SPECIAL.tot)+card("fza",SPECIAL.fza):"";
-    p.rows.forEach(function(r){c+=card(r.id,rname(r),r.t==="check"?"días por semana":r.t==="time"?"horario promedio":r.t==="calc"?"promedio por noche":"promedio");});
+    p.rows.forEach(function(r){c+=card(r.id,r.evo||(r.pil==="fis"?r.label:rname(r)),r.t==="check"?"días por semana":r.t==="time"?"horario promedio":r.t==="calc"?"promedio por noche":"promedio");});
     if(c)h+='<h2 class="evoh">'+p.name+"</h2>"+c;
   });
   var pc=card("peso","Peso (kg)","promedio de los días que te pesaste");if(pc)h+='<h2 class="evoh">Peso</h2>'+pc;
