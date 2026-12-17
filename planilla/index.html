@@ -259,7 +259,7 @@ var NKEY="msp_nombre";
 function getName(){try{return (localStorage.getItem(NKEY)||"").trim();}catch(e){return "";}}
 function setName(n){n=String(n||"").trim().slice(0,30);try{if(n)localStorage.setItem(NKEY,n);else localStorage.removeItem(NKEY);}catch(e){}return n;}
 var storageOK=true;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast("No se pudo guardar en este navegador");}if(window.MSPPush)MSPPush.reportarHecho();}
+function save(){dataVer++;try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast("No se pudo guardar en este navegador");}if(window.MSPPush)MSPPush.reportarHecho();}
 
 function demo(){
   var x=blank();x.demo=true;x.lastAct={eo:"pilates",m2:"diario",m3:"oracion",s1:"gases",s2:"cefalea"};
@@ -393,7 +393,7 @@ function cellTxt(r,v,d){
 /* Mi semana se quitó: el envío a Mauro y el cierre de la semana viven ahora en Evolución (semana elegida: evoWeek). */
 function sendBlock(){
   var m=evoWeek;
-  return '<div><button class="btn" id="sendWeek" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu semana del '+shortDate(m)+' al '+shortDate(addDays(m,6))+(evoMode==="sem"?' (para elegir otra, usá Día a día)':'')+', con el cierre si lo completaste. Vos decidís si la mandás.</p></div>';
+  return '<div><button class="btn" id="sendWeek" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llega tu semana del '+shortDate(m)+' al '+shortDate(addDays(m,6))+(evoMode==="sem"?' (para elegir otra, usá Día a día)':'')+': le llegan tus gráficos en imágenes, con el cierre si lo completaste. Vos decidís si la mandás.</p></div>';
 }
 function cierreCard(){
   var w=weekQ(evoWeek);
@@ -440,15 +440,180 @@ function weekText(m,nm){
   return L.join("\n");
 }
 function weekHasData(m){for(var i=0;i<7;i++){var e=S.d[addDays(m,i)];if(e&&Object.keys(e).length)return true;}var w=weekQ(m);return w.peso!=null||WEEKLY.some(function(x){return w[x.id]!=null;});}
+/* Dic 2026: a Mauro ya no le llega el texto (weekText queda por si se necesita más adelante), sino los gráficos de la semana en imágenes.
+   Las imágenes se arman solas apenas se abre Evolución; así, al tocar el botón, el menú para compartir se abre en el acto
+   (el teléfono solo lo abre si se llama justo al tocar). No se pide el nombre: Mauro tiene agendado a cada paciente. Si no estaban listas, se arman y, si el teléfono no deja abrir el menú, aparece un botón. */
 function sendWeek(m){
   if(S.demo){toast("Estás viendo un ejemplo. Anotá tus datos reales para poder enviarlos.");return;}
   if(!weekHasData(m)){toast("Esta semana todavía no tiene registros para enviar.");return;}
-  var nm=S.name||"";
-  ["msp_presion_v1","msp_examenes_v1","msp_fuerza_v1","msp_cardio_v1"].forEach(function(k){if(nm)return;try{var o=JSON.parse(localStorage.getItem(k));if(o&&o.name)nm=o.name;}catch(e){}});
-  sheet.innerHTML='<h3 id="sheetTitle">Enviar a Mauro</h3><p class="muted" style="margin:0">Semana del '+shortDate(m)+" al "+shortDate(addDays(m,6))+'.</p><div><label for="pName">Tu nombre y apellido</label><input id="pName" type="text" autocomplete="name" value="'+esc(nm)+'"></div><div class="btnrow"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pOk" style="background:#25D366;color:#fff">Abrir WhatsApp</button></div>';
-  sheetBg.classList.add("open");
-  document.getElementById("pNo").onclick=closeSheet;
-  document.getElementById("pOk").onclick=function(){var v=document.getElementById("pName").value.trim();if(!v){toast("Escribí tu nombre para que sepa quién lo envía");document.getElementById("pName").focus();return;}S.name=v;save();closeSheet();location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(weekText(m,v));};
+  goShare(m);
+}
+var dataVer=0,shot=null,shotT=null,shotBusy=false;
+function shotKey(m){return m+"|"+dataVer+"|"+S.name+"|"+today();}
+function canShareFiles(files){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:files}));}catch(e){return false;}}
+function prebuild(){
+  clearTimeout(shotT);
+  if(S.demo||view!=="evolucion"||!weekHasData(evoWeek))return;
+  var m=evoWeek;
+  shotT=setTimeout(function(){var k=shotKey(m);if((shot&&shot.k===k)||shotBusy)return;shotBusy=true;weekImages(m).then(function(f){shot={k:k,files:f};shotBusy=false;},function(){shotBusy=false;});},600);
+}
+function goShare(m){
+  var k=shotKey(m);
+  if(shot&&shot.k===k){shareNow(shot.files);return;}
+  var b=document.getElementById("sendWeek");if(b){b.disabled=true;b.textContent="Preparando tus gráficos…";}
+  var fr=document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,1500);})]):Promise.resolve();
+  fr.then(function(){return weekImages(m);}).then(function(files){
+    if(b){b.disabled=false;b.textContent="Enviar a Mauro por WhatsApp";}
+    shot={k:k,files:files};shareNow(files);
+  }).catch(function(){if(b){b.disabled=false;b.textContent="Enviar a Mauro por WhatsApp";}toast("No se pudieron preparar los gráficos");});
+}
+function shareNow(files){
+  if(!canShareFiles(files)){readySheet(files,false);return;}
+  try{navigator.share({files:files,title:"La salud de mi semana"}).then(function(){closeSheet();toast("¡Listo! Gracias por mandarlo");},function(err){if(err&&err.name==="AbortError")return;readySheet(files,true);});}
+  catch(e){readySheet(files,true);}
+}
+var readyUrls=[];
+function readySheet(files,share){
+  readyUrls.forEach(function(u){URL.revokeObjectURL(u);});readyUrls=[];
+  var n=files.length,h='<h3 id="sheetTitle">'+(n===1?"Tu imagen está lista":"Tus "+n+" imágenes están listas")+'</h3>';
+  h+=share?'<p style="margin:0">Tocá <b>Enviar por WhatsApp</b>, elegí WhatsApp y después el chat de Mauro.</p><div class="btnrow"><button class="btn" id="rdGo" style="background:#25D366;color:#fff">Enviar por WhatsApp</button></div>'
+    :'<p style="margin:0">Descargá las imágenes y adjuntalas en el chat de Mauro.</p><div class="btnrow"><button class="btn" id="rdDl">Descargar imágenes</button><a class="btn" style="background:#25D366;color:#fff;text-align:center;text-decoration:none" href="https://wa.me/'+WA+'" target="_blank" rel="noopener">Abrir el chat de Mauro</a></div>';
+  h+='<div style="display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto">'+files.map(function(f,i){var u=URL.createObjectURL(f);readyUrls.push(u);return '<img alt="Gráficos de la semana, imagen '+(i+1)+'" src="'+u+'" style="width:100%;border-radius:10px;border:1px solid var(--line)">';}).join("")+'</div><button class="btn ghost" id="rdClose">Cerrar</button>';
+  sheet.innerHTML=h;sheetBg.classList.add("open");
+  document.getElementById("rdClose").onclick=closeSheet;
+  var g=document.getElementById("rdGo");if(g)g.onclick=function(){try{navigator.share({files:files,title:"La salud de mi semana"}).then(function(){closeSheet();toast("¡Listo! Gracias por mandarlo");},function(err){if(err&&err.name!=="AbortError")toast("No se pudo abrir el menú. Mantené apretada la imagen y elegí Compartir.");});}catch(e){toast("No se pudo abrir el menú. Mantené apretada la imagen y elegí Compartir.");}};
+  var dl=document.getElementById("rdDl");if(dl)dl.onclick=function(){files.forEach(function(f,i){var a=document.createElement("a");a.href=readyUrls[i];a.download=f.name;document.body.appendChild(a);a.click();a.remove();});};
+}
+
+/* ---------- IMÁGENES DE LOS GRÁFICOS (las mismas tarjetas de "Día a día", en colores claros) ---------- */
+var LIGHT={navy:"#25348F",green:"#2F6B5B",mint:"#D6EFE6",sand:"#EFE9DC",bg:"#F5F6FA",card:"#FFFFFF",ink:"#1C2033",muted:"#5D6478",line:"#DDE1EC",on:"#FFFFFF",sc:"#257de0",sp:"#A7ACB9","c-apag":"#f2a600","c-acos":"#6a4ce2","c-lev":"#00b894","c-pb":"#f47230","c-ub":"#257de0","b-sue":"rgba(106,76,226,.16)","b-com":"rgba(244,114,48,.18)"};
+var SVGCSS="path.sc{stroke:#257de0;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}path.sp{stroke:#A7ACB9;stroke-width:2;stroke-linejoin:round}circle.sc{fill:#257de0;stroke:#fff;stroke-width:2}circle.sp{fill:#A7ACB9;stroke:#fff;stroke-width:1.5}.b-sue{fill:rgba(106,76,226,.16)}.b-com{fill:rgba(244,114,48,.18)}.l-apag,.l-acos,.l-lev,.l-pb,.l-ub{stroke-width:2;stroke-linejoin:round}.l-apag{stroke:#f2a600}.l-acos{stroke:#6a4ce2}.l-lev{stroke:#00b894}.l-pb{stroke:#f47230}.l-ub{stroke:#257de0}.m-apag,.m-acos,.m-lev,.m-pb,.m-ub{stroke:#fff;stroke-width:1.5}.m-apag{fill:#f2a600}.m-acos{fill:#6a4ce2}.m-lev{fill:#00b894}.m-pb{fill:#f47230}.m-ub{fill:#257de0}text{font-family:Carlito,Calibri,Arial,sans-serif}";
+var IMGF='"Carlito",Calibri,"Segoe UI",Arial,sans-serif';
+var CIERRE=[["ok","¿Qué me funcionó?"],["obs","¿Qué obstáculo apareció?"],["aj","¿Qué ajusto para la semana que viene?"]];
+function unesc(s){return String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&");}
+function cardParts(html){
+  if(!html)return null;var d=document.createElement("div");d.innerHTML=html;var sv=d.querySelector(".chart svg");if(!sv)return null;
+  var es=d.querySelector(".evosum"),lines=[];if(es){var dv_=es.querySelectorAll("div");if(dv_.length)dv_.forEach(function(x){lines.push(x.textContent);});else lines.push(es.textContent);}
+  var vb=(sv.getAttribute("viewBox")||"0 0 340 168").split(/\s+/),sb=d.querySelector("h3+p.muted");
+  return {title:(d.querySelector("h3")||{}).textContent||"",sub:sb?sb.textContent:"",lines:lines,svg:sv.outerHTML,vw:+vb[2],vh:+vb[3]};
+}
+function svgImg(svg,w,h){
+  svg=svg.replace(/var\(--([a-z0-9-]+)\)/g,function(a,k){return LIGHT[k]||"#000";}).replace(/\sdata-tip="[^"]*"/g,"").replace(/font-size="1[01]"/g,'font-size="13"');
+  svg=svg.replace(/^<svg/,'<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.round(w)+'" height="'+Math.round(h)+'"').replace(/^(<svg[^>]*>)/,"$1<style>"+SVGCSS+"</style>");
+  return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i);};i.onerror=rej;i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);});
+}
+function gridData(title,rows,m,pm,curLbl){
+  var any=false;
+  var rs=[[curLbl,m],["Anterior",pm]].map(function(r){return {lbl:r[0],cells:wkDays(r[1]).map(function(d){var xs=actsDay(d,rows);if(xs.length)any=true;var rec=S.d[d]&&Object.keys(S.d[d]).length;return {on:!!xs.length,t:xs.length?unesc(xs.join(" + ")):d>today()?"":rec?"—":"·"};})};});
+  if(!any)return null;
+  var nC=wkDays(m).filter(function(d){return actsDay(d,rows).length;}).length,nP=wkDays(pm).filter(function(d){return actsDay(d,rows).length;}).length;
+  return {span:2,kind:"grid",title:title,lines:[nC+(nC===1?" día":" días")+" con actividad · antes "+nP],rows:rs};
+}
+function weekItems(m){
+  var pm=addDays(m,-7),cd=wkDays(m),pdays=wkDays(pm),curLbl=m===monday(today())?"Esta semana":"Semana";
+  function A(id,days){return days.map(function(d){return dnum(d,id);});}
+  var it=[{span:2,kind:"kpis",list:kpiList(m,pm)}];
+  var c=cardParts(card24(cols24Dia(m),cols24Dia(pm),"Arriba, la noche anterior; abajo, la noche de ese día. La franja violeta es el sueño y la naranja, la ventana de comidas."));
+  if(c){c.span=2;c.kind="c24";it.push(c);}
+  evoSections().forEach(function(s){
+    var sub=[];
+    s[1].forEach(function(x){
+      if(x[0]==="grid"){var g=gridData(x[1],x[2],m,pm,curLbl);if(g)sub.push(g);return;}
+      var p=cardParts(dayChart(x[0],x[1],A(x[0],cd),A(x[0],pdays),cd,pdays));if(p){p.span=1;p.kind="chart";sub.push(p);}
+    });
+    if(sub.length){it.push({span:2,kind:"sec",title:s[0]});it.push.apply(it,sub);}
+  });
+  var w=weekQ(m),ci=CIERRE.filter(function(q){return w[q[0]];});
+  if(ci.length)it.push({span:2,kind:"cierre",title:"Cierre de la semana",qs:ci.map(function(q){return [q[1],w[q[0]]];})});
+  return it;
+}
+function wrapT(x,text,maxW){var words=String(text).split(/\s+/),lines=[],cur="";words.forEach(function(w){var t=cur?cur+" "+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;});if(cur)lines.push(cur);return lines.length?lines:[""];}
+function rrect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+/* Arma las imágenes: 1080 px de ancho y hasta 1600 de alto, para que WhatsApp no las achique. Gráficos de a dos por fila. */
+function weekImages(m){
+  var W=1080,P=40,G=20,PAD=22,HEAD=214,FOOT=70,MAXH=1600,CW=(W-2*P-G)/2,FW=W-2*P;
+  var items=weekItems(m),mc=document.createElement("canvas").getContext("2d");
+  function f(px,b){return (b?"bold ":"")+px+"px "+IMGF;}
+  var jobs=[];
+  items.forEach(function(it){
+    var w=it.span===2?FW:CW,iw=w-2*PAD;it.w=w;
+    if(it.kind==="sec"){it.h=44;return;}
+    if(it.kind==="kpis"){var r=Math.ceil(it.list.length/3);it.h=r*118+(r-1)*14;return;}
+    mc.font=f(32,true);it.tl=wrapT(mc,it.title,iw);
+    var y=PAD+it.tl.length*38;
+    if(it.sub){mc.font=f(24);it.sl=wrapT(mc,it.sub,iw);y+=it.sl.length*30+4;}
+    mc.font=f(26);it.ll=[];(it.lines||[]).forEach(function(l){it.ll=it.ll.concat(wrapT(mc,l,iw));});y+=it.ll.length*32+10;
+    if(it.kind==="c24"){
+      mc.font=f(24);var lx=0,lr=1;it.leg=C24.map(function(s){return {c:LIGHT["c-"+s.id],t:s.label,sh:"dot"};}).concat([{c:"rgba(106,76,226,.35)",t:"Sueño",sh:"band"},{c:"rgba(244,114,48,.4)",t:"Ventana de comidas",sh:"band"}]);
+      it.leg.forEach(function(l){var lw=34+mc.measureText(l.t).width+26;if(lx+lw>iw){lr++;lx=0;}l.x=lx;l.r=lr-1;lx+=lw;});y+=lr*36+8;
+      var sc=Math.min(iw/it.vw,680/it.vh);it.cw=it.vw*sc;it.ch=it.vh*sc;
+    }else if(it.kind==="chart"){it.cw=iw;it.ch=iw*it.vh/it.vw;}
+    if(it.kind==="grid"){it.cy=y;it.h=y+36+2*(88+8)+34+PAD;return;}
+    if(it.kind==="cierre"){it.qa=it.qs.map(function(q){mc.font=f(26);return {q:q[0],a:wrapT(mc,q[1],iw)};});it.h=y+it.qa.reduce(function(s,q){return s+34+q.a.length*32+12;},0)+PAD-10;return;}
+    it.cy=y;it.h=y+it.ch+PAD;
+    jobs.push(svgImg(it.svg,it.cw*1.5,it.ch*1.5).then(function(img){it.img=img;}));
+  });
+  return Promise.all(jobs).then(function(){
+    /* Filas: los gráficos chicos van de a dos; los títulos de sección no quedan solos al final de una imagen */
+    var rows=[],i=0;
+    while(i<items.length){var a=items[i];if(a.span===1&&items[i+1]&&items[i+1].span===1){rows.push({its:[a,items[i+1]],h:Math.max(a.h,items[i+1].h)});i+=2;}else{rows.push({its:[a],h:a.h});i++;}}
+    var pages=[],pg=null,y=0,lim=MAXH-FOOT;
+    rows.forEach(function(r,k){
+      var need=r.h;if(r.its[0].kind==="sec"&&rows[k+1])need+=G+rows[k+1].h;
+      if(!pg||(pg.rows.length&&y+need>lim)){pg={rows:[]};pages.push(pg);y=HEAD;}
+      r.y=y;pg.rows.push(r);y+=r.h+G;pg.end=y-G;
+    });
+    var nm=S.name||getName(),dt=new Date(),sent=dt.getDate()+"/"+(dt.getMonth()+1)+"/"+dt.getFullYear();
+    return pages.reduce(function(p,pg,pi){return p.then(function(out){
+      var H=Math.round(pg.end+FOOT),c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
+      x.fillStyle=LIGHT.bg;x.fillRect(0,0,W,H);
+      x.fillStyle=LIGHT.navy;x.fillRect(0,0,W,150);
+      x.fillStyle="#fff";x.font=f(46,true);var t1="La salud de mi semana"+(nm?" · "+nm:"");while(x.measureText(t1).width>W-2*P-90&&t1.length>10)t1=t1.slice(0,-2)+"…";x.fillText(t1,P,72);
+      x.font=f(30);x.globalAlpha=.85;x.fillText("Semana del "+shortDate(m)+" al "+shortDate(addDays(m,6))+" · comparada con la anterior",P,120);
+      if(pages.length>1){x.textAlign="right";x.font=f(28,true);x.fillText((pi+1)+"/"+pages.length,W-P,72);x.textAlign="left";}
+      x.globalAlpha=1;
+      x.font=f(26);x.lineWidth=5;x.lineCap="round";
+      x.strokeStyle=LIGHT.sc;x.beginPath();x.moveTo(P,184);x.lineTo(P+34,184);x.stroke();x.fillStyle=LIGHT.ink;var l1="Semana del "+shortDate(m);x.fillText(l1,P+46,193);
+      var lx=P+46+x.measureText(l1).width+36;x.strokeStyle=LIGHT.sp;x.beginPath();x.moveTo(lx,184);x.lineTo(lx+34,184);x.stroke();x.fillText("Semana anterior (del "+shortDate(addDays(m,-7))+")",lx+46,193);
+      pg.rows.forEach(function(r){r.its.forEach(function(it,j){drawItem(x,it,P+j*(CW+G),r.y,r.h);});});
+      x.fillStyle=LIGHT.muted;x.font=f(24);x.textAlign="center";x.fillText("Mejor sin pastillas · app.mejorsinpastillas.com · enviado el "+sent,W/2,H-28);x.textAlign="left";
+      return new Promise(function(res,rej){c.toBlob(function(bl){c.width=c.height=0;if(!bl){rej(new Error("blob"));return;}out.push(new File([bl],"mi-semana-"+m+"-"+(pi+1)+".png",{type:"image/png"}));res(out);},"image/png");});
+    });},Promise.resolve([]));
+  });
+  function drawItem(x,it,X,Y,RH){
+    if(it.kind==="sec"){x.fillStyle=LIGHT.green;x.font=f(26,true);x.fillText(it.title.toUpperCase(),X+4,Y+32);return;}
+    if(it.kind==="kpis"){
+      var tw=(it.w-2*14)/3;
+      it.list.forEach(function(k,i){var tx=X+(i%3)*(tw+14),ty=Y+Math.floor(i/3)*132;
+        x.fillStyle="#fff";x.strokeStyle=LIGHT.line;x.lineWidth=2;rrect(x,tx,ty,tw,118,18);x.fill();x.stroke();
+        x.fillStyle=LIGHT.muted;x.font=f(24);x.fillText(k[0],tx+18,ty+34);
+        x.fillStyle=LIGHT.ink;x.font=f(40,true);x.fillText(k[1]==null?"—":k[3](k[1]),tx+18,ty+78);
+        x.fillStyle=LIGHT.muted;x.font=f(22);x.fillText(k[2]==null?(k[1]==null?"sin dato":"sin dato antes"):"antes "+k[3](k[2]),tx+18,ty+106);});
+      return;
+    }
+    x.fillStyle="#fff";x.strokeStyle=LIGHT.line;x.lineWidth=2;rrect(x,X,Y,it.w,RH,20);x.fill();x.stroke();
+    var cx=X+PAD,y=Y+PAD;
+    x.fillStyle=LIGHT.ink;x.font=f(32,true);it.tl.forEach(function(l){y+=38;x.fillText(l,cx,y-8);});
+    if(it.sl){x.fillStyle=LIGHT.muted;x.font=f(24);it.sl.forEach(function(l){y+=30;x.fillText(l,cx,y-6);});y+=4;}
+    x.fillStyle=LIGHT.ink;x.font=f(26);it.ll.forEach(function(l){y+=32;x.fillText(l,cx,y-6);});y+=10;
+    if(it.kind==="c24"){
+      x.font=f(24);var ly=y;
+      it.leg.forEach(function(l){var lx=cx+l.x,yy=ly+l.r*36+18;x.fillStyle=l.c;if(l.sh==="dot"){x.beginPath();x.arc(lx+12,yy,9,0,Math.PI*2);x.fill();}else{rrect(x,lx+2,yy-10,22,20,4);x.fill();}x.fillStyle=LIGHT.ink;x.fillText(l.t,lx+34,yy+8);});
+      x.drawImage(it.img,X+(it.w-it.cw)/2,it.cy+Y,it.cw,it.ch);return;
+    }
+    if(it.kind==="chart"){x.drawImage(it.img,cx,Y+it.cy,it.cw,it.ch);return;}
+    if(it.kind==="grid"){
+      var lw=150,cw=(it.w-2*PAD-lw)/7,gy=Y+it.cy;
+      x.fillStyle=LIGHT.muted;x.font=f(22);x.textAlign="center";DIAS.forEach(function(d,i){x.fillText(d,cx+lw+cw*i+cw/2,gy+24);});x.textAlign="left";
+      it.rows.forEach(function(r,ri){var ry=gy+36+ri*96;
+        x.fillStyle=LIGHT.muted;x.font=f(22);x.fillText(r.lbl,cx,ry+50);
+        r.cells.forEach(function(c,i){var bx=cx+lw+cw*i+3;x.fillStyle=c.on?LIGHT.mint:LIGHT.bg;rrect(x,bx,ry,cw-6,88,10);x.fill();
+          x.fillStyle=c.on?LIGHT.green:LIGHT.muted;x.font=f(19,c.on);x.textAlign="center";var ls=wrapT(x,c.t,cw-14).slice(0,3),sy=ry+44-(ls.length-1)*11+7;ls.forEach(function(l,k){x.fillText(l,bx+(cw-6)/2,sy+k*22);});x.textAlign="left";});
+      });
+      x.fillStyle=LIGHT.muted;x.font=f(20);x.fillText("— = día anotado sin actividad · · = día sin anotar",cx,gy+36+2*96+22);return;
+    }
+    if(it.kind==="cierre"){it.qa.forEach(function(q){y+=34;x.fillStyle=LIGHT.ink;x.font=f(26,true);x.fillText(q.q,cx,y-6);x.font=f(26);q.a.forEach(function(l){y+=32;x.fillText(l,cx,y-6);});y+=12;});}
+  }
 }
 
 /* ---------- EVOLUCIÓN ---------- */
@@ -609,24 +774,39 @@ function actGrid(title,rows,m,pm,curLbl){
 }
 function kpi(lbl,a,b,fmt){return '<div class="kpi"><span>'+lbl+"</span><b>"+(a==null?"—":fmt(a))+"</b><small>"+(b==null?(a==null?"sin dato":"sin dato antes"):"antes "+fmt(b))+"</small></div>";}
 function usedSyms(){var used={};Object.keys(S.d).forEach(function(d){SROWS.forEach(function(k){var a=S.d[d][k+"a"];if(a&&S.d[d][k]!=null)used[a]=1;});});return SINT.filter(function(x){return used[x[0]];});}
+/* Indicadores y lista de gráficos de "Día a día": los usan la pantalla y las imágenes que se mandan a Mauro */
+function kpiList(m,pm){
+  function A(id,mm){return wkDays(mm).map(function(d){return dnum(d,id);});}
+  var hasRec=function(mm){return wkDays(mm).some(function(d){return S.d[d];});};
+  return [["Peso",pesoSem(m),pesoSem(pm),function(v){return num(v,1)+" kg";}],
+    ["Sueño promedio",avg(A("dur",m)),avg(A("dur",pm)),function(v){return dstr(v,true).replace("h"," h ");}],
+    ["Último bocado",avg(A("ub",m)),avg(A("ub",pm)),mstr],
+    ["Pasos por día",avg(A("pasos",m)),avg(A("pasos",pm)),function(v){return num(v/1000,1)+" mil";}],
+    ["Días de entrenamiento",hasRec(m)?trainDays(m):null,hasRec(pm)?trainDays(pm):null,function(v){return v+" de 7";}]];
+}
+function evoSections(){
+  var s=[["Nutrición apropiada",[["qc","Qué comer (% adecuado)"],["pb","Primer bocado (hora)"],["ub","Último bocado (hora)"]]],
+    ["Entrenamiento físico",[["grid","Ejercicio",FIS],["pasos","Pasos"]]],
+    ["Entrenamiento mental",[["med","Meditación (minutos)"],["grid","Otras prácticas",["m2","m3"]]]],
+    ["Conexión natural",[["apag","Apagado de pantallas (hora)"],["acos","Me acosté (hora)"],["lev","Me levanté (hora)"],["dur","Tiempo de sueño (horas)"],["sue","Calidad del sueño (1 a 10)"],["sol","Exposición al sol (minutos)"]]],
+    ["Peso",[["peso","Peso (kg)"]]]];
+  var sy=usedSyms();if(sy.length)s.push(["Síntomas específicos",sy.map(function(x){return ["sx_"+x[0],x[1]+" (intensidad 1 a 10)"];})]);
+  return s;
+}
 function evoDia(){
   var m=evoWeek,pm=addDays(m,-7),cd=wkDays(m),pdays=wkDays(pm),isCur=m===monday(today()),curLbl=isCur?"Esta semana":"Semana";
   var h='<div class="daynav"><button id="prevEW" aria-label="Semana anterior">‹</button><div class="lbl"><b>Semana del '+shortDate(m)+'</b><span class="muted">comparada con la del '+shortDate(pm)+'</span></div><button id="nextEW" aria-label="Semana siguiente"'+(isCur?" disabled":"")+">›</button></div>";
   h+='<div class="legend"><span><i style="background:var(--sc)"></i>'+(isCur?"Esta semana":"Semana del "+shortDate(m))+'</span><span><i style="background:var(--sp)"></i>Semana anterior</span><span>Tocá un punto para ver el dato</span></div>';
   function A(id,days){return days.map(function(d){return dnum(d,id);});}
-  var sl=function(mm){return avg(A("dur",wkDays(mm)));},ub=function(mm){return avg(A("ub",wkDays(mm)));},ps=function(mm){return avg(A("pasos",wkDays(mm)));};
-  var hasRec=function(mm){return wkDays(mm).some(function(d){return S.d[d];});};
-  h+='<div class="kpis">'+kpi("Peso",pesoSem(m),pesoSem(pm),function(v){return num(v,1)+" kg";})+kpi("Sueño promedio",sl(m),sl(pm),function(v){return dstr(v,true).replace("h"," h ");})+kpi("Último bocado",ub(m),ub(pm),mstr)+kpi("Pasos por día",ps(m),ps(pm),function(v){return num(v/1000,1)+" mil";})+kpi("Días de entrenamiento",hasRec(m)?trainDays(m):null,hasRec(pm)?trainDays(pm):null,function(v){return v+" de 7";})+"</div>";
+  h+='<div class="kpis">'+kpiList(m,pm).map(function(k){return kpi(k[0],k[1],k[2],k[3]);}).join("")+"</div>";
   h+=card24(cols24Dia(m),cols24Dia(pm),"Arriba, la noche anterior; abajo, la noche de ese día. La franja violeta es el sueño y la naranja, la ventana de comidas.");
   var empty=[];
   function ch(id,title){var c=dayChart(id,title,A(id,cd),A(id,pdays),cd,pdays);if(!c)empty.push(title);return c;}
-  function sec(t,c){return c?'<h2 class="evoh">'+t+"</h2>"+c:"";}
-  h+=sec("Nutrición apropiada",ch("qc","Qué comer (% adecuado)")+ch("pb","Primer bocado (hora)")+ch("ub","Último bocado (hora)"));
-  h+=sec("Entrenamiento físico",actGrid("Ejercicio",FIS,m,pm,curLbl)+ch("pasos","Pasos"));
-  h+=sec("Entrenamiento mental",ch("med","Meditación (minutos)")+actGrid("Otras prácticas",["m2","m3"],m,pm,curLbl));
-  h+=sec("Conexión natural",ch("apag","Apagado de pantallas (hora)")+ch("acos","Me acosté (hora)")+ch("lev","Me levanté (hora)")+ch("dur","Tiempo de sueño (horas)")+ch("sue","Calidad del sueño (1 a 10)")+ch("sol","Exposición al sol (minutos)"));
-  h+=sec("Peso",ch("peso","Peso (kg)"));
-  var sy=usedSyms();if(sy.length){var sh=sy.map(function(x){return ch("sx_"+x[0],x[1]+" (intensidad 1 a 10)");}).join("");if(sh)h+='<h2 class="evoh">Síntomas específicos</h2><p class="muted" style="margin:0">Cuanto más baja la línea, mejor.</p>'+sh;}
+  evoSections().forEach(function(s){
+    var c=s[1].map(function(x){return x[0]==="grid"?actGrid(x[1],x[2],m,pm,curLbl):ch(x[0],x[1]);}).join("");
+    if(!c)return;
+    h+='<h2 class="evoh">'+s[0]+"</h2>"+(s[0]==="Síntomas específicos"?'<p class="muted" style="margin:0">Cuanto más baja la línea, mejor.</p>':"")+c;
+  });
   if(empty.length)h+='<p class="muted" style="margin:0">Sin datos en estas dos semanas: '+empty.join(", ")+".</p>";
   return h;
 }
@@ -667,7 +847,8 @@ function renderEvolucion(){
   if(pw)pw.onclick=function(){evoWeek=addDays(evoWeek,-7);rerender();};
   if(nw)nw.onclick=function(){if(evoWeek<monday(today())){evoWeek=addDays(evoWeek,7);rerender();}};
   document.getElementById("sendWeek").onclick=function(){sendWeek(evoWeek);};
-  var m=evoWeek;main.querySelectorAll("[data-cierre]").forEach(function(t){t.onchange=function(){if(S.demo)S=blank();week(m)[t.getAttribute("data-cierre")]=t.value.trim();save();toast("Guardado");};});
+  prebuild();
+  var m=evoWeek;main.querySelectorAll("[data-cierre]").forEach(function(t){t.onchange=function(){if(S.demo)S=blank();week(m)[t.getAttribute("data-cierre")]=t.value.trim();save();prebuild();toast("Guardado");};});
 }
 
 /* ---------- MÁS ---------- */
