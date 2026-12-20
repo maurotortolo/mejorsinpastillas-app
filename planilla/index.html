@@ -330,13 +330,12 @@ function control(r,d){
   if(r.t==="pct"){h='<div class="seg pct" role="group" aria-label="'+esc(r.label)+'">'+[0,10,20,30,40,50,60,70,80,90,100].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+' %</button>';}).join("")+"</div>";}
   else if(r.t==="sat"){h='<div class="seg" role="group" aria-label="Saciedad">'+[["=","= Justo"],["+","+ De más"],["-","− De menos"]].map(function(o){return '<button data-set="'+r.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";}
   else if(r.t==="scale"){h='<div class="seg scale" role="group" aria-label="'+esc(r.label)+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+"</button>";}).join("")+"</div>";}
-  else if(r.t==="time"&&(r.id==="pb"||r.id==="ub")){h=hourSelect(r,v);}
-  else if(r.t==="time"){h='<input type="time" id="in_'+r.id+'" data-time="'+r.id+'" value="'+(v||"")+'" aria-label="'+esc(r.label)+'">';}
+  else if(r.t==="time"){h=hourSelect(r,v);}
   else if(r.t==="num"){h='<div class="num"><button data-step="'+r.id+'" data-d="-'+r.step+'" aria-label="Restar">−</button><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_'+r.id+'" data-numin="'+r.id+'" value="'+decStr(v)+'" aria-label="'+esc(r.label)+'"><button data-step="'+r.id+'" data-d="'+r.step+'" aria-label="Sumar">+</button></div>';}
   if(v!=null&&v!=="")h+='<button class="clear" data-clear="'+r.id+'">Borrar</button>';
   return h;
 }
-/* Horarios de comida: lista desplegable de 0 a 24 h (cada media hora), sin AM/PM ni reloj: evita confundir mañana y tarde. Se guarda igual que antes ("HH:MM"). */
+/* Horarios (comidas y sueño): lista desplegable de 0 a 24 h (cada media hora), sin AM/PM ni reloj: evita confundir mañana y tarde. Se guarda igual que antes ("HH:MM"). */
 function hourSelect(r,v){
   var opts=[];for(var m=0;m<1440;m+=30)opts.push(pad2(Math.floor(m/60))+":"+pad2(m%60));
   if(v&&opts.indexOf(v)<0){opts.push(v);opts.sort();}
