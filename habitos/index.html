@@ -47,26 +47,49 @@ a.tool:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .lista a.tool{padding:12px 14px}
 .lista .num{flex:none;width:26px;text-align:center;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .tool .ic svg{fill:none}
+a.big{display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--navy);border-radius:18px;padding:22px 18px;text-decoration:none;color:inherit;min-height:120px}
+a.big:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+a.big .ic{flex:none;width:60px;height:60px;border-radius:14px;background:var(--mint);display:grid;place-items:center;color:var(--green)}
+a.big .ic svg{width:36px;height:36px;fill:none}
+a.big .tx{flex:1}
+a.big b{display:block;font-size:24px;color:var(--navy);text-transform:uppercase;letter-spacing:.05em}
+a.big .d{color:var(--muted);font-size:16px}
+a.big .last{display:block;color:var(--green);font-size:14px;font-weight:700;margin-top:4px}
+a.big .fl{font-size:34px;color:var(--navy);line-height:1}
+a.otro{align-self:center;margin-top:6px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--navy);font-weight:700;text-decoration:none}
+[hidden]{display:none!important}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <a class="brand" href="../">‹ Mejor Sin Pastillas</a>
-  <h1>Formando hábitos</h1>
-  <p>Tu cuaderno de trabajo: los cimientos y la obra de tu casa.</p>
+  <a class="brand" id="back" href="../">‹ Mejor Sin Pastillas</a>
+  <h1 id="hT">Formando hábitos</h1>
+  <p id="hD">Tu cuaderno de trabajo: los cimientos y la obra de tu casa.</p>
 </header>
 <main>
-  <section class="parte" aria-labelledby="hCim">
-    <div class="ph"><h2 id="hCim">Los cimientos</h2><p class="sub">Tus valores: ¿qué persona querés ser?</p></div>
+  <div id="vInicio" class="parte">
+    <a class="big" href="#cimientos">
+      <span class="ic"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5M5.5 9v6.5M18.5 9v6.5M10 15.5v-4h4v4"/><path d="M3.5 15.5h17v4.5h-17z"/></svg></span>
+      <span class="tx"><b>Los cimientos</b><span class="d">Tus valores: ¿qué persona querés ser? Empezá por acá.</span><span class="last" id="stCim"></span></span>
+      <span class="fl" aria-hidden="true">›</span>
+    </a>
+    <a class="big" href="#obra">
+      <span class="ic"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M3 15.5h18M3 11h18M3 11v9M21 11v9M9 11v4.5M15 11v4.5M6 15.5V20M12 15.5V20M18 15.5V20"/><path d="M7 7.5 12 4l5 3.5" opacity=".7"/></svg></span>
+      <span class="tx"><b>La obra</b><span class="d">Tus nuevos hábitos, ladrillo por ladrillo.</span><span class="last" id="stObra"></span></span>
+      <span class="fl" aria-hidden="true">›</span>
+    </a>
+  </div>
+  <section id="vCim" class="parte" hidden>
     <p class="pi">Cuando tus hábitos se apoyan en la persona que querés ser, es mucho más probable que se sostengan. Empezá por acá.</p>
     <div class="lista" id="lCim"></div>
+    <a class="otro" href="#obra">Ir a la obra ›</a>
   </section>
-  <section class="parte" aria-labelledby="hObra">
-    <div class="ph"><h2 id="hObra">La obra</h2><p class="sub">Tus nuevos hábitos, ladrillo por ladrillo.</p></div>
+  <section id="vObra" class="parte" hidden>
     <p class="pi">Elegí qué hábitos sumar, planificá cómo llevarlos a tu día y preparate para los obstáculos. No hace falta hacerlo todo junto: avanzá en <i>modo ecualizador</i>, de a poco y a tu ritmo.</p>
     <div class="lista" id="lObra"></div>
+    <a class="otro" href="#cimientos">‹ Volver a los cimientos</a>
   </section>
   <p class="note">Lo que escribís se guarda solo en este teléfono. Solo le llega a Mauro si vos lo enviás por WhatsApp. Esta app no reemplaza la indicación de tu médico.</p>
 </main>
@@ -104,6 +127,23 @@ function item(id,k){
 }
 document.getElementById("lCim").innerHTML=CIM.map(function(id,i){return item(id,i+1);}).join("");
 document.getElementById("lObra").innerHTML=OBRA.map(function(id,i){return item(id,i+1);}).join("");
+/* Avance: cuántas secciones ya tienen algo escrito (el texto de estado no es una invitación a empezar) */
+function hecho(id){var e=EXT[id],st="";try{st=e?e.st():(C&&C.BY[id]?C.estado(id,CS):"");}catch(x){}return !!st&&!/^(Empezá|Completá)/.test(st);}
+function av(L){var n=L.filter(hecho).length;return n?"Avanzaste en "+n+" de "+L.length:"";}
+document.getElementById("stCim").textContent=av(CIM);
+document.getElementById("stObra").textContent=av(OBRA);
+/* Tres vistas en la misma página: inicio, #cimientos y #obra. El botón atrás del teléfono funciona igual. */
+var VIS={"":{t:"Formando hábitos",d:"Tu cuaderno de trabajo: los cimientos y la obra de tu casa.",b:["../","‹ Mejor Sin Pastillas"],v:"vInicio",tt:"Formando hábitos"},
+ cimientos:{t:"Los cimientos",d:"Tus valores: ¿qué persona querés ser?",b:["#","‹ Formando hábitos"],v:"vCim",tt:"Los cimientos"},
+ obra:{t:"La obra",d:"Tus nuevos hábitos, ladrillo por ladrillo.",b:["#","‹ Formando hábitos"],v:"vObra",tt:"La obra"}};
+function route(){
+  var k=(location.hash||"").slice(1),V=VIS[k]||VIS[""];
+  ["vInicio","vCim","vObra"].forEach(function(id){document.getElementById(id).hidden=id!==V.v;});
+  document.getElementById("hT").textContent=V.t;document.getElementById("hD").textContent=V.d;
+  var b=document.getElementById("back");b.textContent=V.b[1];b.setAttribute("href",V.b[0]==="#"?location.pathname:V.b[0]);
+  document.title=V.tt+" · Mejor Sin Pastillas";window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);route();
 })();
 if("serviceWorker" in navigator){try{
   /* Actualización: busca versión nueva al abrir y al volver a la app; si llegó una, recarga al volver (los datos ya están guardados). */

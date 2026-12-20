@@ -298,7 +298,7 @@ function route(){
   A=C.BY[id];
   if(!A){location.replace("../habitos/");return;}
   var back=document.getElementById("back");
-  if(A.sec==="barr"){back.href="#barreras";back.textContent="‹ Barreras y desvíos";}else{back.href="../habitos/";back.textContent="‹ Formando hábitos";}
+  if(A.sec==="barr"){back.href="#barreras";back.textContent="‹ Barreras y desvíos";}else if(A.sec==="cim"){back.href="../habitos/#cimientos";back.textContent="‹ Los cimientos";}else{back.href="../habitos/#obra";back.textContent="‹ La obra";}
   document.getElementById("hSec").textContent=A.sec==="cim"?"Los cimientos":A.sec==="barr"?A.g:"La obra";
   document.getElementById("hT").textContent=A.t;
   document.getElementById("hD").textContent=A.d;
