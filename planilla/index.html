@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi día">
-<title>La salud de mi día</title>
+<title>Mi día</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
@@ -163,7 +163,7 @@ table.agrid td.on{background:var(--mint);color:var(--green);font-weight:700}
 <div class="app">
   <header>
     <a class="brand" href="../">‹ Mejor Sin Pastillas</a>
-    <h1 id="title">La salud de mi día</h1>
+    <h1 id="title">Mi día</h1>
     <p id="subtitle">Tus hábitos de cada día.</p>
   </header>
   <main id="main"></main>
@@ -318,8 +318,14 @@ function notices(){
   if(!getName())h+='<div class="banner"><div><b>¿Cómo querés que te llame la app?</b> Escribí tu nombre o como te guste que te digan.</div><div class="btnrow"><input type="text" id="nameIn" maxlength="30" autocomplete="given-name" placeholder="Por ejemplo, Mariana" aria-label="Tu nombre"><button class="btn" id="saveName">Guardar</button></div></div>';
   var n=Object.keys(S.d).length;
   if(!n)h+='<div class="banner"><div><b>¡Bienvenido!</b> Anotá lo que hiciste hoy. No hace falta completar todo: empezá por lo que te resulte más fácil. ¿Querés ver cómo se ve tu registro después de unas semanas?</div><div><button class="btn ghost" id="seeDemo">Ver un ejemplo</button></div></div>';
-  else if(n>=10){var lb=S.lastBackup?new Date(S.lastBackup):null;if(!lb||(Date.now()-lb.getTime())/864e5>30)h+='<button class="bkline" id="goBackup">Hacé una copia de seguridad</button>';}
   return h;
+}
+/* Recordatorio de copia de seguridad: va abajo de todo en Mi día, debajo de Seguimiento de síntomas */
+function backupLine(){
+  if(S.demo)return "";
+  var n=Object.keys(S.d).length;if(n<10)return "";
+  var lb=S.lastBackup?new Date(S.lastBackup):null;
+  return (!lb||(Date.now()-lb.getTime())/864e5>30)?'<button class="bkline" id="goBackup">Hacé una copia de seguridad</button>':"";
 }
 
 /* ---------- HOY ---------- */
@@ -383,6 +389,7 @@ function renderHoy(){
   h+="</div></section>";
   var nSin=PILAR_SIN.rows.filter(function(r){var v=dayQ(d)[r.id];return v!=null&&v!=="";}).length;
   h+='<button class="subbtn" id="goSin"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="tx"><b>Seguimiento de síntomas</b><small>'+(nSin?"Hoy anotaste "+nSin+(nSin===1?" síntoma":" síntomas"):"Solo si tu médico te lo pidió o querés seguir un síntoma puntual")+'</small></span><span class="ar">›</span></button>';
+  h+=backupLine();
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
   document.getElementById("goSin").onclick=function(){hoySub=true;render();};
@@ -893,7 +900,7 @@ function renderMas(){
   function restoreObj(d){d=migrate(d);confirmSheet("¿Reemplazar tus datos actuales por los de la copia de seguridad?","Recuperar",function(){S=d;S.demo=false;save();render();toast("Datos recuperados");});}
   document.getElementById("bkFile").onclick=function(){
     var data=JSON.stringify({app:"msp-planilla",fecha:today(),nombre:getName(),datos:S}),name="mi-planilla-copia-"+today()+".json";
-    try{var file=new File([data],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Copia de seguridad · La salud de mi día"}).then(function(){backupDone();toast("Copia guardada");},function(){});return;}}catch(e){}
+    try{var file=new File([data],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Copia de seguridad · Mi día"}).then(function(){backupDone();toast("Copia guardada");},function(){});return;}}catch(e){}
     try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();backupDone();toast("Copia descargada");}catch(e){toast("No se pudo guardar el archivo. Probá con Copiar como texto.");}
   };
   document.getElementById("bkCopy").onclick=function(){var txt="MSPPLANILLA:"+btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{navigator.clipboard.writeText(txt).then(function(){backupDone();toast("Copia copiada: pegala en un chat o una nota");},function(){fb(txt);});}catch(e){fb(txt);}};
@@ -953,7 +960,7 @@ document.addEventListener("visibilitychange",function(){
 function rerender(){var st=main.scrollTop;render();main.scrollTop=st;}
 function render(){
   document.querySelectorAll("nav button").forEach(function(b){if(b.getAttribute("data-view")===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
-  document.getElementById("title").textContent="La salud de mi día";document.title=document.getElementById("title").textContent;
+  document.getElementById("title").textContent="Mi día";document.title=document.getElementById("title").textContent;
   document.getElementById("subtitle").textContent={hoy:hoySub?"Seguimiento de síntomas específicos.":"Al terminar el día, anotá cómo cuidaste tu salud.",evolucion:"Todos tus hábitos, de un vistazo.",mas:"Ajustes y copia de seguridad."}[view];
   if(view==="hoy")renderHoy();else if(view==="evolucion")renderEvolucion();else renderMas();
   main.scrollTop=0;

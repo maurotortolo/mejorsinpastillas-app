@@ -173,7 +173,7 @@ var cand=[];
 
 /* 1. Recordatorio diario */
 if(probar==="diario"||(A.diario&&A.diario.on&&hhmm>=(A.diario.hora||"21:00")&&!filled(hoy)&&A.vistos.diario!==hoy))
-  cand.push({k:"diario",v:hoy,html:card("¿Cómo estuvo tu día"+hola+"?","<p>Todavía no completaste La salud de mi día de hoy. Te lleva un par de minutos.</p>",'<a class="abtn" href="planilla/">Completarlo ahora</a><button class="abtn ghost" data-cerrar>Hoy no</button>')});
+  cand.push({k:"diario",v:hoy,html:card("¿Cómo estuvo tu día"+hola+"?","<p>Todavía no completaste Mi día de hoy. Te lleva un par de minutos.</p>",'<a class="abtn" href="planilla/">Completarlo ahora</a><button class="abtn ghost" data-cerrar>Hoy no</button>')});
 
 /* 2. Celebración de logros */
 var R=racha(),H=hito(R.n);
