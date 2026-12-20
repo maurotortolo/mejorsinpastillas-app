@@ -44,6 +44,14 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
 .bkline{display:block;width:100%;background:var(--sand);border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
 .bkline::after{content:"›";float:right;font-size:18px;line-height:1}
+.subbtn{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--ink)}
+.subbtn .ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--mint);color:var(--green);display:grid;place-items:center}
+.subbtn .ic svg{width:22px;height:22px}
+.subbtn .tx{flex:1}
+.subbtn .tx b{display:block;font-size:17px}
+.subbtn .tx small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.subbtn .ar{font-size:24px;color:var(--muted);line-height:1}
+.backbtn{align-self:flex-start;background:none;border:0;color:var(--navy);font-weight:700;font-size:16px;padding:4px 0}
 .card.flash{outline:3px solid var(--green);outline-offset:2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .card h3{margin:0 0 8px;font-size:18px}
@@ -73,6 +81,7 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .num input{height:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 input[type=text],input[type=number],input[type=time],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 input[type=time]{max-width:160px;height:40px}
+select.hsel{max-width:180px;height:44px;font-weight:700;font-variant-numeric:tabular-nums}
 .como summary{cursor:pointer;color:var(--navy);font-weight:700;font-size:14px;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:4px 0}
 .como summary::-webkit-details-marker{display:none}
 .como summary::before{content:"i";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--navy);color:var(--on);font-size:12px;font-style:italic;font-family:Georgia,serif}
@@ -197,13 +206,14 @@ var PILARES=[
    {id:"dur",label:"Tiempo de sueño",t:"calc"},
    {id:"sue",label:"Calidad del sueño",hint:"De la última noche · 1 a 10",t:"scale"},
    {id:"sol",label:"Exposición al sol",hint:"Minutos",t:"num",step:5,unit:"min"}]},
- {id:"sin",name:"Síntomas específicos",intro:"<b>No es para todas las personas.</b> Completalo solo si estás siguiendo algún síntoma con tu médico o querés ver si mejora con tus hábitos. Si no es tu caso, salteá esta parte.<br><br>Elegí hasta cuatro síntomas y puntuá cada día cuánto te molestaron: 1 es casi nada y 10, la máxima intensidad.",rows:[
+ {id:"sin",name:"Síntomas específicos",intro:"Elegí hasta cuatro síntomas y puntuá cada día cuánto te molestaron: 1 es casi nada y 10, la máxima intensidad.",rows:[
    {id:"s1",label:"Síntoma 1",hint:"Puntuá de 1 a 10 (10 = máxima intensidad)",t:"scale",act:"sin"},
    {id:"s2",label:"Síntoma 2",hint:"Puntuá de 1 a 10 (10 = máxima intensidad)",t:"scale",act:"sin"},
    {id:"s3",label:"Síntoma 3",hint:"Puntuá de 1 a 10 (10 = máxima intensidad)",t:"scale",act:"sin"},
    {id:"s4",label:"Síntoma 4",hint:"Puntuá de 1 a 10 (10 = máxima intensidad)",t:"scale",act:"sin"}]}
 ];
 var SROWS=["s1","s2","s3","s4"];
+var PILAR_SIN=PILARES.filter(function(p){return p.id==="sin";})[0];
 var ROWS={};PILARES.forEach(function(p){p.rows.forEach(function(r){r.pil=p.id;ROWS[r.id]=r;});});
 var ACTS=[["fuerza","Entrenamiento de fuerza","Fuerza"],["caminata","Caminata","Caminata"],["running","Running","Running"],["ciclismo","Ciclismo","Bici"],["spinning","Spinning","Spinning"],["natacion","Natación","Natación"],["deporte","Deporte","Deporte"],["yoga","Yoga, pilates o movilidad","Yoga"],["otro","Otro","Otro"]];
 var MENT=[["diario","Diario personal","Diario"],["oracion","Oración contemplativa","Oración"],["psico","Sesión de psicología","Psicología"],["coaching","Sesión de coaching","Coaching"],["constel","Sesión de constelaciones familiares","Constel."],["reiki","Reiki","Reiki"],["otro","Otro","Otro"]];
@@ -294,6 +304,7 @@ function dayQ(d){return S.d[d]||{};}
 function dv(d,id){return id==="dur"?sleepMin(dayQ(d)):dayQ(d)[id];}
 function setVal(d,id,v){if(S.demo){S=blank();}if(!S.d[d])S.d[d]={};if(v===null||v===undefined||v===""||v===false)delete S.d[d][id];else S.d[d][id]=v;save();}
 
+var hoySub=false; /* true: pantalla secundaria de Seguimiento de síntomas dentro de Mi día */
 var view="hoy", curDay=today(), curWeek=monday(today());
 var main=document.getElementById("main");
 
@@ -319,11 +330,19 @@ function control(r,d){
   if(r.t==="pct"){h='<div class="seg pct" role="group" aria-label="'+esc(r.label)+'">'+[0,10,20,30,40,50,60,70,80,90,100].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+' %</button>';}).join("")+"</div>";}
   else if(r.t==="sat"){h='<div class="seg" role="group" aria-label="Saciedad">'+[["=","= Justo"],["+","+ De más"],["-","− De menos"]].map(function(o){return '<button data-set="'+r.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";}
   else if(r.t==="scale"){h='<div class="seg scale" role="group" aria-label="'+esc(r.label)+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+"</button>";}).join("")+"</div>";}
+  else if(r.t==="time"&&(r.id==="pb"||r.id==="ub")){h=hourSelect(r,v);}
   else if(r.t==="time"){h='<input type="time" id="in_'+r.id+'" data-time="'+r.id+'" value="'+(v||"")+'" aria-label="'+esc(r.label)+'">';}
   else if(r.t==="num"){h='<div class="num"><button data-step="'+r.id+'" data-d="-'+r.step+'" aria-label="Restar">−</button><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_'+r.id+'" data-numin="'+r.id+'" value="'+decStr(v)+'" aria-label="'+esc(r.label)+'"><button data-step="'+r.id+'" data-d="'+r.step+'" aria-label="Sumar">+</button></div>';}
   if(v!=null&&v!=="")h+='<button class="clear" data-clear="'+r.id+'">Borrar</button>';
   return h;
 }
+/* Horarios de comida: lista desplegable de 0 a 24 h (cada media hora), sin AM/PM ni reloj: evita confundir mañana y tarde. Se guarda igual que antes ("HH:MM"). */
+function hourSelect(r,v){
+  var opts=[];for(var m=0;m<1440;m+=30)opts.push(pad2(Math.floor(m/60))+":"+pad2(m%60));
+  if(v&&opts.indexOf(v)<0){opts.push(v);opts.sort();}
+  return '<select class="hsel" id="in_'+r.id+'" data-time="'+r.id+'" aria-label="'+esc(r.label)+'"><option value="">Elegí la hora</option>'+opts.map(function(o){return '<option value="'+o+'"'+(o===v?" selected":"")+">"+o+" h</option>";}).join("")+"</select>";
+}
+function pad2(n){return (n<10?"0":"")+n;}
 function durHTML(sm){return sm==null?"":'<span class="calc">'+dstr(sm)+"</span>";}
 function actControl(r,d){
   var cur=dayAct(d,r.id)||(S.lastAct&&S.lastAct[r.id])||"";
@@ -335,9 +354,9 @@ function actControl(r,d){
 function dayTitle(d){var nm=getName();return "¿Cómo fue tu "+(d===today()?"día hoy":d===addDays(today(),-1)?"día ayer":DIAS_L[dow(d)])+(nm?", "+nm:"")+"?";}
 function renderHoy(){
   var d=curDay, m=monday(d);
-  var h=notices();
+  var h=hoySub?'<button class="backbtn" id="backHoy">‹ Volver a Mi día</button>':notices();
   h+='<div class="daynav"><button id="prevDay" aria-label="Día anterior">‹</button><div class="lbl"><b>'+esc(dayTitle(d))+'</b><span class="muted">'+DIAS_L[dow(d)]+" "+shortDate(d)+'</span></div><button id="nextDay" aria-label="Día siguiente"'+(d>=today()?" disabled":"")+'>›</button></div>';
-  /* Síntomas específicos va al final, debajo del peso: no todas las personas lo completan */
+  /* Síntomas específicos vive en una pantalla secundaria (botón al final de Mi día): la mayoría de las personas no lo completa */
   function pilarHTML(p){
     var h='';
     h+='<section class="group"><h2>'+p.name+'</h2>'+(p.intro?'<p class="muted" style="margin:0 0 8px">'+p.intro+'</p>':'')+'<div class="rows">';
@@ -350,13 +369,24 @@ function renderHoy(){
     h+="</div></section>";
     return h;
   }
+  if(hoySub){
+    h+=pilarHTML(PILAR_SIN).replace('<h2>'+PILAR_SIN.name+'</h2>','<h2>Seguimiento de síntomas</h2>');
+    h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
+    main.innerHTML=h;
+    document.getElementById("backHoy").onclick=function(){hoySub=false;render();var sb=document.getElementById("goSin");if(sb)sb.scrollIntoView({block:"center"});};
+    document.getElementById("prevDay").onclick=function(){curDay=addDays(curDay,-1);render();};
+    document.getElementById("nextDay").onclick=function(){if(curDay<today()){curDay=addDays(curDay,1);render();}};
+    return;
+  }
   PILARES.forEach(function(p){if(p.id!=="sin")h+=pilarHTML(p);});
   var wq=weekQ(m), pv=dayQ(d).peso;
   h+='<section class="group"><h2>Peso</h2><div class="rows"><div class="row peso"><div class="top"><div class="name">Mi peso de hoy<small>En ayunas · podés pesarte todos los días · en kg</small></div></div><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_peso" data-numin="peso" value="'+decStr(pv)+'" placeholder="Ej.: 78,4" aria-label="Peso de hoy en kilos">'+(pv!=null&&pv!==""?'<button class="clear" data-clear="peso">Borrar</button>':"")+pesoAviso()+'</div>';
   h+="</div></section>";
-  PILARES.forEach(function(p){if(p.id==="sin")h+=pilarHTML(p);});
+  var nSin=PILAR_SIN.rows.filter(function(r){var v=dayQ(d)[r.id];return v!=null&&v!=="";}).length;
+  h+='<button class="subbtn" id="goSin"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="tx"><b>Seguimiento de síntomas</b><small>'+(nSin?"Hoy anotaste "+nSin+(nSin===1?" síntoma":" síntomas"):"Solo si tu médico te lo pidió o querés seguir un síntoma puntual")+'</small></span><span class="ar">›</span></button>';
   h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
   main.innerHTML=h;
+  document.getElementById("goSin").onclick=function(){hoySub=true;render();};
   document.getElementById("prevDay").onclick=function(){curDay=addDays(curDay,-1);render();};
   document.getElementById("nextDay").onclick=function(){if(curDay<today()){curDay=addDays(curDay,1);render();}};
 }
@@ -925,11 +955,11 @@ function rerender(){var st=main.scrollTop;render();main.scrollTop=st;}
 function render(){
   document.querySelectorAll("nav button").forEach(function(b){if(b.getAttribute("data-view")===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   document.getElementById("title").textContent="La salud de mi día";document.title=document.getElementById("title").textContent;
-  document.getElementById("subtitle").textContent={hoy:"Al terminar el día, anotá cómo cuidaste tu salud.",evolucion:"Todos tus hábitos, de un vistazo.",mas:"Ajustes y copia de seguridad."}[view];
+  document.getElementById("subtitle").textContent={hoy:hoySub?"Seguimiento de síntomas específicos.":"Al terminar el día, anotá cómo cuidaste tu salud.",evolucion:"Todos tus hábitos, de un vistazo.",mas:"Ajustes y copia de seguridad."}[view];
   if(view==="hoy")renderHoy();else if(view==="evolucion")renderEvolucion();else renderMas();
   main.scrollTop=0;
 }
-document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");render();};});
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){view=b.getAttribute("data-view");hoySub=false;render();};});
 /* Abrir directo en una pestaña desde un enlace (por ejemplo, planilla/#evolucion desde el resumen semanal) */
 (function(){var hv=(location.hash||"").slice(1);if(hv==="semana"||hv==="evolucion")view="evolucion";else if(hv==="mas")view=hv;})();
 render();
