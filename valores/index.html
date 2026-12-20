@@ -49,6 +49,8 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .card h3{margin:0 0 8px;font-size:18px}
 .muted{color:var(--muted);font-size:14px}
+.lead{margin:0;font-size:16px;line-height:1.5}
+.lead a{color:var(--green);font-weight:700}
 select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
 label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}
@@ -135,7 +137,7 @@ var LAPIZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 var CASA='<svg viewBox="0 0 400 252" aria-hidden="true" stroke="var(--trazo)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M276 22h31v60h-31z" fill="var(--techo)"/><path d="M66 108h268v140H66z" fill="var(--pared)"/><path d="M200 6 356 108H44z" fill="var(--techo)"/><path d="M97 130h48v46H97zM255 130h48v46h-48z" fill="var(--lad)"/><path d="M121 130v46M97 153h48M279 130v46M255 153h48" stroke-width="6"/><path d="M174 168h52v80h-52z" fill="var(--puerta)"/><circle cx="214" cy="208" r="1.5"/><path d="M6 248h388"/></svg>';
 function render(){
   var n=S.dims.filter(function(d){return d.ser;}).length;
-  var h="";
+  var h='<p class="lead">Al reconocer <a href="../cuaderno/#dolor">lo que te duele</a> e imaginar <a href="../futuro/">tu futuro</a>, fuiste aclarando qué cosas son realmente importantes para vos. Ahora es momento de plasmar esos valores acá: son los cimientos de tu casa.</p>';
   if(!n)h+='<div class="banner"><div>Pensá en <b>tres dimensiones de tu persona</b> que sean valiosas para vos. Tocá cada SER para escribir la tuya.</div></div>';
   h+='<div class="casa">'+CASA+'<div class="base">'+S.dims.slice(0,3).map(function(d,i){return '<button class="ser" data-i="'+i+'" aria-label="Editar la dimensión '+(i+1)+'"><b>SER</b>'+(d.ser?"<span>"+esc(d.ser)+"</span>":'<span class="vacio">Tocá para escribir</span>')+LAPIZ+"</button>";}).join("")+"</div></div>";
   h+='<div><p class="muted" style="text-align:center;margin:0 0 4px">Cuando te atasques o te desvíes del camino, volvé acá.</p><p class="faro">En serio, ¿qué persona quiero ser?</p></div>';
