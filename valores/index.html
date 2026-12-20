@@ -50,6 +50,7 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .card h3{margin:0 0 8px;font-size:18px}
 .muted{color:var(--muted);font-size:14px}
 .lead{margin:0;font-size:16px;line-height:1.5}
+.ayuda{margin:0 0 6px;font-size:14px;color:var(--green)}
 .lead a{color:var(--green);font-weight:700}
 select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
 label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
@@ -185,7 +186,7 @@ function edit(i){
   sheet.innerHTML='<h3 id="sheetTitle">Dimensión '+(i+1)+'</h3>'+
     '<div><label for="vSer">Quiero SER… (en pocas palabras)</label><input id="vSer" type="text" maxlength="70" autocomplete="off" value="'+esc(d.ser)+'" placeholder="Por ejemplo: '+e.ser+'"></div>'+
     '<div><label for="vDet">Detalles: cuanto más detallado, más tuyo</label><textarea id="vDet" rows="4" placeholder="Por ejemplo: '+e.det+'">'+esc(d.det)+'</textarea></div>'+
-    '<div><label for="vPor">Siento que cultivar hábitos saludables me ayuda porque…</label><textarea id="vPor" rows="3" placeholder="Por ejemplo: '+e.porque+'">'+esc(d.porque)+'</textarea></div>'+
+    '<div><label for="vPor">Siento que cultivar hábitos saludables me ayuda porque…</label><p class="ayuda">Este es el puente entre tus valores y tus hábitos: sea lo que sea que valores, una mejor salud te da más energía, más claridad y más tiempo para vivirlo.</p><textarea id="vPor" rows="3" placeholder="Por ejemplo: '+e.porque+'">'+esc(d.porque)+'</textarea></div>'+
     '<div class="row"><button class="btn ghost" id="vNo">Cancelar</button><button class="btn" id="vOk">Guardar</button></div>';
   sheetBg.classList.add("open");sheet.scrollTop=0;
   document.getElementById("vNo").onclick=close;
