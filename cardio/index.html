@@ -170,6 +170,7 @@ h2.sec-h{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(
 i.opt{font-style:normal;color:var(--muted);font-size:13px}
 .cmp{font-size:14px;color:var(--good)}
 .cmp:empty,.pace:empty{display:none}
+.dpick{display:flex;flex-direction:column;gap:8px}.dpick .ses{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:58px}
 .seg{flex-wrap:nowrap}.seg button{flex:1;min-height:40px;padding:6px 8px}
 #pTot{font-size:16px}
 </style>
@@ -207,6 +208,7 @@ var WA="5493462306304";
 var DISC=[
   {id:"cam",name:"Caminata",pace:"minkm",dist:"km"},
   {id:"run",name:"Running",pace:"minkm",dist:"km"},
+  {id:"dep",name:"Deporte",pace:"minkm",dist:"km",sport:true},
   {id:"bici",name:"Ciclismo",pace:"kmh",dist:"km"},
   {id:"nat",name:"Natación",pace:"min100",dist:"m"},
   {id:"remo",name:"Remo",pace:"min500",dist:"m"},
@@ -225,6 +227,12 @@ var TRAMOS=[
   ["var","Variable","Cambios de ritmo sin pausas: fartlek o progresivo."]
 ];
 var INTS=[["baja","Baja"],["media","Media"],["alta","Alta"]];
+/* Deporte (tenis, fútbol, pádel...): solo duración y percepción del esfuerzo. Se guarda como un tramo continuo sin distancia. */
+var DEP_HINT="Es tu percepción del esfuerzo, no hay respuesta correcta. Baja: terminaste con energía de sobra. Media: terminaste cansado, pero bien. Alta: terminaste exhausto.";
+/* Qué pantalla de registro usa cada sesión: caminata (simple), deporte o por tramos. Una caminata vieja con más de un tramo se sigue editando por tramos para no perder datos. */
+function kindOf(d,tr){if(D(d).sport)return "dep";if(d==="cam"&&(tr||[]).length<=1&&(!tr||!tr[0]||tr[0].t==="cont"))return "cam";return "tramos";}
+function tplFor(d){var k=kindOf(d,[]);if(k==="dep")return [{t:"cont",km:null,min:null,int:"media"}];if(k==="cam")return [{t:"cont",km:null,min:null,int:"baja"}];
+  return [{t:"cont",km:null,min:null,int:"baja"},{t:"pas",por:"dist",n:null,d:null,tp:null,int:"alta",rec:null,rt:"trote"}];}
 var INT_HINT="Intensidad baja: podés conversar sin problema. Media: hablás con frases cortas. Alta: casi no podés hablar.";
 var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 var MESES_L=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -348,6 +356,7 @@ function tipoSemana(list){
 }
 function tramoTxt(t,d){var f=t.fc?" · "+t.fc+" lpm":"";return tramoTxt0(t,d)+f;}
 function tramoTxt0(t,d){
+  if(D(d).sport)return Math.round(t.min||0)+" min · intensidad "+intName(t.int).toLowerCase();
   if(t.t==="pas"){var x=(t.n||0)+" pasada"+(t.n===1?"":"s")+" de "+(porDe(t)==="dist"?distTxt(d,t.d):msTxt(t.tp)+" min");var p=[];
     if(t.d&&t.tp)p.push(porDe(t)==="dist"?msTxt(t.tp):distTxt(d,t.d)+" cada una");if(t.rec)p.push("rec. "+msTxt(t.rec)+" "+(t.rt||"trote"));return x+(p.length?" ("+p.join(", ")+")":"");}
   var name=t.t==="var"?(t.sub==="progresivo"?"progresivo":"fartlek"):"continuo";
@@ -389,9 +398,9 @@ function kmPart(d,b){var p=[];if(b.km)p.push(distTxt(d,b.km));if(b.tn)p.push(min
 
 var WROWS=[
   ["Tipo de semana",function(r){return tag(r.tipo);},true],
-  ["Sesiones",function(r){return r.n+"";}],
+  ["Sesiones",function(r){return r.n+"";},false,1],
   ["Distancia total",function(r,d){return r.km?distTxt(d,r.km):"—";}],
-  ["Minutos totales",function(r){return r.min?Math.round(r.min)+"":"—";}],
+  ["Minutos totales",function(r){return r.min?Math.round(r.min)+"":"—";},false,1],
   ["Ritmo promedio",function(r,d){return paceTxt(d,r.pace);}],
   ["Continuo",function(r,d){return kmPart(d,r.cont);}],
   ["Pasadas",function(r,d){return kmPart(d,r.pas);}],
@@ -400,7 +409,7 @@ var WROWS=[
   ["Ritmo continuo",function(r,d){return paceTxt(d,r.cpace);}],
   ["Pulso promedio en continuo",function(r){return r.cfc?r.cfc+" lpm":"—";}],
   ["Ritmo de pasadas",function(r,d){return paceTxt(d,r.ppace);}],
-  ["Intensidad baja · media · alta (% del tiempo)",function(r){return pctTxt(r.pct);}],
+  ["Intensidad baja · media · alta (% del tiempo)",function(r){return pctTxt(r.pct);},false,1],
   ["Sesión más larga",function(r,d){return r.longest?distTxt(d,r.longest.km):"—";}]
 ];
 var MROWS=[
@@ -431,12 +440,13 @@ function renderSem(){
   if(list.length){
     h+='<div class="list">'+list.map(function(s){var km=sesKm(s),mn=sesMin(s);return '<button class="ses" data-ses="'+s.id+'"><span class="txt"><span class="name">'+dayTxt(s.date)+" · "+D(s.disc).name+'</span><span class="meta">'+esc(sesTxt(s))+'</span><span class="meta"><b>'+(km?distTxt(s.disc,km)+" en ":"")+Math.round(mn)+" min</b>"+(s.obs?" · "+esc(s.obs):"")+'</span></span><span class="chev">›</span></button>';}).join("")+"</div>";
     usedDiscs().forEach(function(x){var l=sesOfWeek(wsel,x.id);if(!l.length)return;var r=sum(l,x.id);
+      if(x.sport){h+='<div class="card"><h3>'+x.name+': resumen de la semana</h3><div class="stats"><div><b>'+Math.round(r.min)+' min</b><span>'+r.n+" sesi"+(r.n===1?"ón":"ones")+'</span></div></div>'+(r.pct?'<div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">Esfuerzo percibido, en % del tiempo</div><div class="ibar"><i class="b" style="width:'+r.pct.baja+'%"></i><i class="m" style="width:'+r.pct.media+'%"></i><i class="a" style="width:'+r.pct.alta+'%"></i></div><div class="ileg"><span><i class="b"></i>Baja '+r.pct.baja+' %</span><span><i class="m"></i>Media '+r.pct.media+' %</span><span><i class="a"></i>Alta '+r.pct.alta+" %</span></div></div>":"")+"</div>";return;}
       h+='<div class="card"><h3>'+x.name+": resumen de la semana "+tag(r.tipo)+'</h3><p class="muted" style="margin:0 0 8px">'+TIPOS[r.tipo].prac+": "+TIPOS[r.tipo].desc+'</p><div class="stats">'+
         "<div><b>"+(r.km?distTxt(x.id,r.km):Math.round(r.min)+" min")+"</b><span>"+r.n+" sesi"+(r.n===1?"ón":"ones")+(r.km?" · "+Math.round(r.min)+" min":"")+"</span></div>"+
         "<div><b>"+paceTxt(x.id,r.pace,true)+"</b><span>Ritmo promedio"+(r.pace?" ("+paceUnit(x.id)+")":"")+"</span></div>"+
         (r.pas.t||r.vr.t?"<div><b>"+kmPart(x.id,r.cont)+"</b><span>Continuo"+(r.cpace?" · "+paceTxt(x.id,r.cpace,true):"")+"</span></div><div><b>"+kmPart(x.id,{km:r.pas.km+r.vr.km,tn:r.pas.tn+r.vr.tn})+"</b><span>Pasadas y variable"+(r.ppace?" · pasadas a "+paceTxt(x.id,r.ppace,true):"")+"</span></div>":"")+
         "</div>"+(r.pct?'<div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">Intensidad, en % del tiempo</div><div class="ibar"><i class="b" style="width:'+r.pct.baja+'%"></i><i class="m" style="width:'+r.pct.media+'%"></i><i class="a" style="width:'+r.pct.alta+'%"></i></div><div class="ileg"><span><i class="b"></i>Baja '+r.pct.baja+' %</span><span><i class="m"></i>Media '+r.pct.media+' %</span><span><i class="a"></i>Alta '+r.pct.alta+" %</span></div>"+(r.tipo==="ond"?'<p class="muted" style="margin:6px 0 0">Referencia 80/20: alrededor del 80 % del tiempo suave.</p>':"")+"</div>":"")+"</div>";});
-  } else h+='<div class="card"><p class="muted" style="margin:0">'+(hasSes()?"No hay sesiones cargadas en esta semana.":"Cargá cada sesión de cardio que hagas. Tocá <b>Registrar una sesión</b>. Si hiciste un solo tramo (por ejemplo, 5 km a ritmo constante), completá solo el tramo 1. Si además hiciste pasadas u otro tramo, completalo en el tramo 2 y agregá los que necesites. La app arma el resumen de la semana y te dice si fue de carga constante u ondulante.")+"</p></div>";
+  } else h+='<div class="card"><p class="muted" style="margin:0">'+(hasSes()?"No hay sesiones cargadas en esta semana.":"Cargá cada sesión de cardio que hagas. Tocá <b>Registrar una sesión</b> y elegí qué hiciste: caminata, running, deporte, ciclismo, natación, remo u otra. En running, ciclismo, natación y remo, si hiciste un solo tramo (por ejemplo, 5 km a ritmo constante), completá solo el tramo 1. Si además hiciste pasadas u otro tramo, completalo en el tramo 2 y agregá los que necesites. La app arma el resumen de la semana y te dice si fue de carga constante u ondulante.")+"</p></div>";
   h+='<div><label for="wObs">Observaciones de la semana (opcional)</label><input id="wObs" type="text" value="'+esc(S.wnotes[wsel]||"")+'" placeholder="Por ejemplo: viajé, me dolió la rodilla, semana de descarga"></div>';
   if(hasSes()){
     var d=curDiscSel(),ws=weeksOf(d).slice(-8);
@@ -445,7 +455,7 @@ function renderSem(){
     if(st>=4)h+='<div class="hint"><b>Llevás '+st+' semanas seguidas de carga constante.</b> Repetir siempre el mismo estímulo suele llevar a un estancamiento. Consultá con tu entrenador si es momento de sumar pasadas o una sesión distinta.</div>';
     var sums={};ws.forEach(function(k){sums[k]=sum(sesOfWeek(k,d),d);});
     h+='<div class="card" style="padding:0"><div class="tscroll"><table class="mes"><thead><tr><th scope="col"><span class="sr">Indicador</span></th>'+ws.map(function(k){return '<th scope="col"><button class="icon-btn" data-week="'+k+'" aria-label="Ver la semana del '+weekRange(k)+'">'+weekLabel(k)+"</button></th>";}).join("")+"</tr></thead><tbody>";
-    WROWS.forEach(function(r){h+='<tr><th scope="row">'+r[0]+"</th>"+ws.map(function(k){var v=r[1](sums[k],d);return "<td>"+(r[2]?v:esc(v))+"</td>";}).join("")+"</tr>";});
+    (D(d).sport?WROWS.filter(function(r){return r[3];}):WROWS).forEach(function(r){h+='<tr><th scope="row">'+r[0]+"</th>"+ws.map(function(k){var v=r[1](sums[k],d);return "<td>"+(r[2]?v:esc(v))+"</td>";}).join("")+"</tr>";});
     h+='<tr><th scope="row">Observaciones</th>'+ws.map(function(k){return '<td class="obs">'+esc(S.wnotes[k]||"—")+"</td>";}).join("")+"</tr>";
     h+='</tbody></table></div></div><p class="muted" style="margin:0">'+D(d).name+'. Cada columna es una semana (la fecha es el lunes). Tocá una fecha para ver esa semana.</p>';
   }
@@ -455,7 +465,7 @@ function renderSem(){
   var sc=main.querySelector(".tscroll");if(sc)sc.scrollLeft=sc.scrollWidth;
   document.getElementById("wPrev").onclick=function(){wsel=addDays(wsel,-7);render();};
   document.getElementById("wNext").onclick=function(){if(wsel<cur){wsel=addDays(wsel,7);render();}};
-  document.getElementById("addNew").onclick=function(){openSes(null,{disc:S.last.disc||"cam",tr:[{t:"cont",km:null,min:null,int:"baja"},{t:"pas",por:"dist",n:null,d:null,tp:null,int:"alta",rec:null,rt:"trote"}]});};
+  document.getElementById("addNew").onclick=function(){F={id:null,date:defaultDate(),disc:null,tr:[],obs:""};pickDisc();};
   document.getElementById("wObs").onchange=function(e){var v=e.target.value.trim();if(v)S.wnotes[wsel]=v;else delete S.wnotes[wsel];save();toast("Guardado");};
   var ds=document.getElementById("semDisc");if(ds)ds.onchange=function(e){disc=e.target.value;render();};
 }
@@ -474,6 +484,7 @@ var METRICS={
 function chart(d,mkey){
   var M=METRICS[mkey],pts=weeksOf(d).slice(-12).map(function(k){var r=sum(sesOfWeek(k,d),d),v=M.val(r,d);return v==null?null:{k:k,v:v,t:r.tipo};}).filter(Boolean);
   if(pts.length<2)return '<p class="muted">El gráfico aparece cuando tengas este dato en al menos dos semanas.</p>';
+  var sp=!!D(d).sport;
   var faster=(M.pace&&D(d).pace!=="kmh")||M.low; /* en min/km y en pulso, menos es mejor: se dibuja invertido para que subir sea mejorar */
   var W=320,H=190,pl=10,pr=10,pt=26,pb=38;
   var vals=pts.map(function(p){return p.v;}),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
@@ -488,13 +499,13 @@ function chart(d,mkey){
     g+='<circle cx="'+x(i)+'" cy="'+y(p.v)+'" r="'+(last?5:3.5)+'" fill="'+(ond?"var(--navy)":last?"var(--green)":"var(--card)")+'" stroke="'+(ond?"var(--navy)":"var(--green)")+'" stroke-width="2"/>';
     if(few||last||i===0)g+='<text x="'+x(i)+'" y="'+(y(p.v)-10)+'" text-anchor="middle" font-size="'+(last?12:10)+'"'+(last?' font-weight="700" fill="var(--green)"':' fill="var(--muted)"')+">"+esc(M.fmt(p.v,d).replace(/ (min\/km|min\/100 m|min\/500 m)$/,""))+"</text>";
     if(few||i%2===(pts.length-1)%2)g+='<text x="'+x(i)+'" y="'+(H-20)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+weekLabel(p.k)+"</text>";
-    g+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(ond?"var(--navy)":"var(--green)")+'">'+(ond?"O":"C")+"</text>";});
+    if(!sp)g+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(ond?"var(--navy)":"var(--green)")+'">'+(ond?"O":"C")+"</text>";});
   return '<div class="chart"><svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(M.name)+' de cada semana"><path d="'+area+'" fill="var(--mint)" opacity=".7"/><polyline points="'+line+'" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round"/>'+g+"</svg></div>"+
-    '<p class="muted" style="margin:6px 0 0"><b style="color:var(--green)">C</b> semana de carga constante · <b style="color:var(--navy)">O</b> carga ondulante.'+(M.low?" Pulso promedio de tus tramos continuos: si baja con el mismo ritmo, tu corazón trabaja de forma más eficiente. Por eso el gráfico sube cuando baja el pulso.":"")+(faster&&!M.low?" Ritmo en "+paceUnit(d)+": cuanto menos minutos, más rápido; por eso el gráfico sube cuando mejorás.":"")+(mkey==="rcont"?" El ritmo de tus tramos continuos es el mejor reflejo de tu base aeróbica.":"")+(mkey==="tpas"?" Suma el tiempo de todas tus pasadas, por distancia y por tiempo, sin contar la recuperación.":"")+(mkey==="suave"?" En las semanas ondulantes, lo habitual es que alrededor del 80 % del tiempo sea suave (modelo 80/20).":"")+"</p>";
+    '<p class="muted" style="margin:6px 0 0">'+(sp?(mkey==="suave"?"Porcentaje del tiempo de deporte que percibiste como esfuerzo bajo.":""):'<b style="color:var(--green)">C</b> semana de carga constante · <b style="color:var(--navy)">O</b> carga ondulante.')+(M.low?" Pulso promedio de tus tramos continuos: si baja con el mismo ritmo, tu corazón trabaja de forma más eficiente. Por eso el gráfico sube cuando baja el pulso.":"")+(faster&&!M.low?" Ritmo en "+paceUnit(d)+": cuanto menos minutos, más rápido; por eso el gráfico sube cuando mejorás.":"")+(mkey==="rcont"?" El ritmo de tus tramos continuos es el mejor reflejo de tu base aeróbica.":"")+(mkey==="tpas"?" Suma el tiempo de todas tus pasadas, por distancia y por tiempo, sin contar la recuperación.":"")+(mkey==="suave"?" En las semanas ondulantes, lo habitual es que alrededor del 80 % del tiempo sea suave (modelo 80/20).":"")+"</p>";
 }
 function renderEvo(){
   if(!hasSes()){main.innerHTML='<div class="card"><p class="muted" style="margin:0">Cuando cargues tus primeras sesiones, vas a ver acá tus gráficos.</p></div>'+oldMonths();return;}
-  var d=curDiscSel(),ws=weeksOf(d);
+  var d=curDiscSel(),ws=weeksOf(d),sp=!!D(d).sport,mk=sp?["min","ses","suave"]:Object.keys(METRICS);if(mk.indexOf(metric)<0)metric="min";
   var h='<div><button class="btn" id="sendDoc" style="display:block;width:-webkit-fit-content;width:fit-content;margin:0 auto;white-space:nowrap;background:#25D366;color:#fff">Enviar a Mauro por WhatsApp</button><p class="muted" style="margin:6px 0 0;text-align:center">Le llegan tus últimas semanas. Vos decidís si lo mandás.</p></div>'+discSelect("evoDisc");
   if(ws.length>=2){var a=sum(sesOfWeek(ws[0],d),d),b=sum(sesOfWeek(ws[ws.length-1],d),d),items=[];
     if(a.km&&b.km)items.push(["Distancia semanal",distTxt(d,a.km),distTxt(d,b.km),b.km>a.km?"up":b.km<a.km?"down":"eq"]);
@@ -504,9 +515,9 @@ function renderEvo(){
     if(fa&&fb)items.push(["Pulso en continuo",fa+" lpm",fb+" lpm",fb<fa?"up":fb>fa?"down":"eq"]);
     var nc=0,no=0;ws.forEach(function(k){if(sum(sesOfWeek(k,d),d).tipo==="ond")no++;else nc++;});
     h+='<div class="card"><h3>Resumen</h3><p class="muted" style="margin:0 0 6px">Semana del '+weekLabel(ws[0])+" → semana del "+weekLabel(ws[ws.length-1])+"</p>"+items.map(function(it){return '<div class="sum"><b>'+it[0]+'</b><span class="delta '+it[3]+'">'+esc(it[1])+" → "+esc(it[2])+"</span></div>";}).join("")+
-      '<div class="sum"><b>Tipos de semana</b><span class="delta eq">'+nc+" constante"+(nc===1?"":"s")+" · "+no+" ondulante"+(no===1?"":"s")+"</span></div></div>";
+      (sp?"":'<div class="sum"><b>Tipos de semana</b><span class="delta eq">'+nc+" constante"+(nc===1?"":"s")+" · "+no+" ondulante"+(no===1?"":"s")+"</span></div>")+"</div>";
   }
-  h+='<div class="card"><div class="quick" role="group" aria-label="Qué ver" style="margin-bottom:12px">'+Object.keys(METRICS).map(function(m){return '<button type="button" data-metric="'+m+'" aria-pressed="'+(m===metric)+'">'+METRICS[m].name+"</button>";}).join("")+"</div><h3>"+METRICS[metric].name+" · "+D(d).name+"</h3>"+chart(d,metric)+"</div>";
+  h+='<div class="card"><div class="quick" role="group" aria-label="Qué ver" style="margin-bottom:12px">'+mk.map(function(m){return '<button type="button" data-metric="'+m+'" aria-pressed="'+(m===metric)+'">'+METRICS[m].name+"</button>";}).join("")+"</div><h3>"+METRICS[metric].name+" · "+D(d).name+"</h3>"+chart(d,metric)+"</div>";
   main.innerHTML=h;
   var ds=document.getElementById("evoDisc");if(ds)ds.onchange=function(e){disc=e.target.value;render();};
   main.querySelectorAll("[data-metric]").forEach(function(b){b.onclick=function(){metric=b.getAttribute("data-metric");render();};});
@@ -515,7 +526,7 @@ function renderEvo(){
 
 function renderMetas(){
   var g=S.goal,sp=S.sport;
-  var dOpts=DISC.map(function(d){return '<option value="'+d.id+'"'+(g.disc===d.id?" selected":"")+">"+d.name+"</option>";}).join("");
+  var dOpts=DISC.filter(function(d){return !d.sport;}).map(function(d){return '<option value="'+d.id+'"'+(g.disc===d.id?" selected":"")+">"+d.name+"</option>";}).join("");
   var h='<div class="card"><h3>¿Cuánto podés progresar en cardio?</h3><p class="muted" style="margin:0 0 10px">Completalo con tu entrenador o entrenadora, y ajustalo siempre a tu condición del momento.</p>'+
     '<p style="margin:0 0 8px">Si cumplo con el plan, en <input class="inl" data-g="plazo" type="number" inputmode="numeric" min="1" value="'+esc(g.plazo)+'" aria-label="Meses"> meses podría cubrir <input class="inl" data-g="km" type="text" inputmode="decimal" autocomplete="off" value="'+esc(decStr(g.km))+'" aria-label="Kilómetros"> km en menos de <input class="inl" data-g="min" type="number" inputmode="numeric" min="1" value="'+esc(g.min)+'" aria-label="Minutos"> minutos.</p>'+
     '<label for="gDisc">Disciplina</label><select id="gDisc" data-g="disc">'+dOpts+'</select>'+(g.fecha?'<p class="muted" style="margin:8px 0 0">Fecha: '+g.fecha.split("-").reverse().join("/")+"</p>":"");
@@ -620,6 +631,17 @@ function openSes(id,tpl){
   else F={id:null,date:defaultDate(),disc:tpl.disc,tr:tpl.tr.map(copyTr),obs:tpl.obs||""};
   drawSes(true);
 }
+/* Primera pantalla al registrar: elegir la disciplina. */
+function pickDisc(){
+  var h='<div class="stop"><h3 id="sheetTitle">¿Qué hiciste?</h3><div class="row"><button class="btn ghost" id="pCancel">Cancelar</button></div></div><div class="dpick">'+
+    DISC.map(function(x){return '<button type="button" class="ses" data-pick="'+x.id+'"'+(x.id===F.disc?' aria-current="true"':"")+'><span class="txt"><span class="name">'+x.name+'</span></span><span class="chev">›</span></button>';}).join("")+"</div>";
+  sheet.innerHTML=h;sheetBg.classList.add("open");sheet.scrollTop=0;
+  document.getElementById("pCancel").onclick=closeSheet;
+  sheet.querySelectorAll("[data-pick]").forEach(function(b){b.onclick=function(){var nd=b.getAttribute("data-pick"),old=F.disc;
+    /* Si cambia el tipo de pantalla, arranca con los campos de esa disciplina. Entre disciplinas por tramos, conserva lo cargado. */
+    if(!old||kindOf(nd,tplFor(nd))!==kindOf(old,F.tr))F.tr=tplFor(nd);
+    F.disc=nd;drawSes(true);};});
+}
 function toKm(v){var x=parseNum(v);if(x==null||x<=0)return null;return D(F.disc).dist==="m"?x/1000:x;}
 function readSes(){
   var dt=document.getElementById("sDate");if(!dt)return;
@@ -658,30 +680,42 @@ function trowHtml(t,i,d){
 }
 function drawSes(first){
   var d=F.disc;
-  var h='<div class="stop"><h3 id="sheetTitle">'+(F.id?"Editar sesión":"Nueva sesión")+'</h3><div class="row"><button class="btn ghost" id="sCancel">Cancelar</button><button class="btn" id="sSave">Guardar</button></div></div>';
+  var k=kindOf(d,F.tr);
+  var h='<div class="stop"><h3 id="sheetTitle">'+(F.id?"Editar sesión":"Nueva sesión")+" · "+D(d).name+'</h3><div class="row"><button class="btn ghost" id="sCancel">Cancelar</button><button class="btn" id="sSave">Guardar</button></div></div>';
   h+='<div><label for="sDate">Día</label><input id="sDate" type="date" value="'+F.date+'" max="'+today()+'"></div>';
-  h+='<fieldset style="border:0;padding:0;margin:0"><legend class="lbl">Disciplina</legend><div class="quick" id="discs">'+DISC.map(function(x){return '<button type="button" data-d="'+x.id+'" aria-pressed="'+(x.id===d)+'">'+x.name+"</button>";}).join("")+'</div></fieldset>';
+  h+='<button type="button" class="icon-btn" id="chDisc" style="align-self:flex-start">Cambiar disciplina</button>';
+  if(k==="cam"){var t0=F.tr[0];
+    h+='<div class="trow" data-i="0"><div class="mrow"><input data-f="km" type="text" inputmode="decimal" autocomplete="off" value="'+decStr(t0.km)+'" aria-label="Distancia en km"><span>km en</span><input data-f="min" type="number" inputmode="numeric" min="1" value="'+(t0.min?Math.round(t0.min*10)/10:"")+'" aria-label="Minutos"><span>minutos</span></div>';
+    h+='<p class="lbl" style="margin:0">¿Cómo te pareció que caminaste?</p>'+btnGroup("Intensidad",INTS,t0.int,'data-ti="0"');
+    h+='<div class="mrow"><span>Pulso promedio <i class="opt">(opcional)</i></span><input data-f="fc" type="number" inputmode="numeric" min="40" max="230" value="'+(t0.fc||"")+'" aria-label="Pulso promedio, opcional"><span>lpm</span></div><div class="muted pace" data-p="0"></div><div class="muted cmp" data-c="0"></div></div>';
+    h+='<p class="muted" style="margin:0;font-size:13px">'+INT_HINT+"</p>";
+  } else if(k==="dep"){var t1=F.tr[0];
+    h+='<div class="trow" data-i="0"><p class="lbl" style="margin:0">¿Cuánto duró?</p><div class="mrow"><input data-f="min" type="number" inputmode="numeric" min="1" value="'+(t1.min?Math.round(t1.min):"")+'" aria-label="Minutos de deporte"><span>minutos</span></div>';
+    h+='<p class="muted" style="margin:0;font-size:13px">Los minutos que jugaste o entrenaste. Por ejemplo, si en el partido de fútbol jugaste medio tiempo, poné esos minutos.</p>';
+    h+='<p class="lbl" style="margin:0">¿Qué tan intenso fue?</p>'+btnGroup("Intensidad",INTS,t1.int,'data-ti="0"')+'<div class="muted pace" data-p="0"></div><div class="muted cmp" data-c="0"></div></div>';
+    h+='<p class="muted" style="margin:0;font-size:13px">'+DEP_HINT+"</p>";
+  } else {
   h+='<div class="mgrp"><h4>Tramos de la sesión</h4><p class="muted" style="margin:0 0 8px">Agregá un tramo por cada parte: por ejemplo, 5 km continuos y después pasadas.</p>'+F.tr.map(function(t,i){return trowHtml(t,i,d);}).join("");
   if(F.tr.length<8)h+='<button type="button" class="btn ghost" id="addT" style="width:100%">+ Agregar tramo</button>';
   h+='<div class="pace" id="pTot"></div></div>';
   h+='<p class="muted" style="margin:0;font-size:13px">'+INT_HINT+"</p>";
-  h+='<div><label for="sObs">Observaciones de la sesión (opcional)</label><input id="sObs" type="text" value="'+esc(F.obs)+'" placeholder="Por ejemplo: con calor, en la cinta, en subida"></div>';
+  }
+  h+='<div><label for="sObs">Observaciones de la sesión (opcional)</label><input id="sObs" type="text" value="'+esc(F.obs)+'" placeholder="'+(k==="dep"?"Por ejemplo: partido de tenis, entrenamiento de fútbol":"Por ejemplo: con calor, en la cinta, en subida")+'"></div>';
   if(F.id)h+='<button class="icon-btn" id="sDel" style="align-self:center">Borrar esta sesión</button>';
   var keep=first?0:sheet.scrollTop;
   sheet.innerHTML=h;sheetBg.classList.add("open");sheet.scrollTop=keep;
   function upd(){readSes();
     F.tr.forEach(function(t,i){var c=tcalc(t),p=paceVal(d,c.pmin,c.pkm),el=sheet.querySelector('[data-p="'+i+'"]'),txt="";
       if(t.t==="pas"){if(p)txt="Ritmo de las pasadas: "+paceTxt(d,p);if(c.min)txt+=(txt?" · ":"")+"Tramo: "+(c.km?distTxt(d,c.km)+" en ":"")+Math.round(c.min)+" min";}
-      else if(p)txt="Ritmo: "+paceTxt(d,p);
+      else if(p&&!D(d).sport)txt="Ritmo: "+paceTxt(d,p);
       el.textContent=txt;
       var ce=sheet.querySelector('[data-c="'+i+'"]');ce.textContent=t.t==="cont"?compara(t,d):"";});
-    var r=sum([{tr:F.tr}],d);
-    document.getElementById("pTot").textContent=r.min?"Total de la sesión: "+(r.km?distTxt(d,r.km)+" en ":"")+Math.round(r.min)+" min":"";
+    var r=sum([{tr:F.tr}],d),pe=document.getElementById("pTot");if(!pe)return;
+    pe.textContent=r.min?"Total de la sesión: "+(r.km?distTxt(d,r.km)+" en ":"")+Math.round(r.min)+" min":"";
   }
   sheet.querySelectorAll("input").forEach(function(i){i.addEventListener("input",upd);});upd();
   if(first)formStart=formSig();
   function act(sel,fn){sheet.querySelectorAll(sel).forEach(function(b){b.onclick=function(){readSes();fn(b);drawSes();};});}
-  act("#discs button",function(b){F.disc=b.getAttribute("data-d");});
   act("[data-tt]",function(b){var i=+b.getAttribute("data-tt"),v=b.getAttribute("data-v"),o=F.tr[i];if(o.t===v)return;
     F.tr[i]=v==="pas"?{t:"pas",por:"dist",n:null,d:null,tp:null,int:"alta",rec:null,rt:"trote"}:{t:v,sub:v==="var"?"fartlek":undefined,km:o.km||null,min:o.min||null,int:v==="var"?"media":(o.t==="pas"?"baja":o.int)};});
   act("[data-ti]",function(b){F.tr[+b.getAttribute("data-ti")].int=b.getAttribute("data-v");});
@@ -691,21 +725,23 @@ function drawSes(first){
   act("[data-ts]",function(b){F.tr[+b.getAttribute("data-ts")].sub=b.getAttribute("data-v");});
   act("[data-rm]",function(b){F.tr.splice(+b.getAttribute("data-rm"),1);});
   act("#addT",function(){var last=F.tr[F.tr.length-1];F.tr.push(last&&last.t==="pas"?{t:"cont",km:null,min:null,int:"baja"}:{t:"pas",por:"dist",n:null,d:null,tp:null,int:"alta",rec:null,rt:"trote"});});
+  document.getElementById("chDisc").onclick=function(){readSes();pickDisc();};
   document.getElementById("sCancel").onclick=closeSheet;
   var del=document.getElementById("sDel");if(del)del.onclick=function(){var id=F.id;confirmSheet("¿Borrar esta sesión?","Borrar",function(){S.ses=S.ses.filter(function(x){return x.id!==id;});save();render();toast("Sesión borrada");});};
   document.getElementById("sSave").onclick=function(){
     readSes();
     if(!F.date){toast("Elegí el día de la sesión");return;}
     var tr=F.tr.filter(function(t){return t.t==="pas"?(t.n||t.d||t.tp):(t.km||t.min);});
-    if(!tr.length){toast("Completá al menos un tramo");return;}
+    if(!tr.length){toast(k==="dep"?"Completá cuántos minutos duró":k==="cam"?"Completá los kilómetros y los minutos":"Completá al menos un tramo");return;}
     for(var i=0;i<tr.length;i++){var t=tr[i];
       if(t.t==="pas"){if(!t.n){toast("Completá cuántas pasadas hiciste");return;}var pt=porDe(t)==="tiempo";
         if(!pt&&!t.d){toast("Completá los metros de cada pasada o elegí Por tiempo");return;}
         if(!t.tp){toast(pt?"Completá cuánto duró cada pasada":"Completá el tiempo promedio de cada pasada");return;}}
-      else if(!t.min){toast("Completá los minutos de cada tramo");return;}}
+      else if(!t.min){toast(k==="dep"?"Completá cuántos minutos duró":k==="cam"?"Completá los minutos de la caminata":"Completá los minutos de cada tramo");return;}}
     if(tr.some(function(t){var el=sheet.querySelector('.trow[data-i="'+F.tr.indexOf(t)+'"] [data-f=fc]');return el&&el.value&&!t.fc;})){toast("Revisá el pulso: va en latidos por minuto, entre 30 y 240");return;}
     var clean=tr.map(function(t){var o={t:t.t,int:t.int||"baja"};if(t.fc)o.fc=t.fc;
       if(t.t==="pas"){o.por=porDe(t);o.n=t.n;o.d=t.d?Math.round(t.d*1000)/1000:null;o.tp=Math.round(t.tp*600)/600;o.rec=t.rec?Math.round(t.rec*600)/600:null;o.rt=t.rt||"trote";}
+      else if(k==="dep"){o.km=null;o.min=Math.round(t.min);}
       else{o.km=t.km?Math.round(t.km*1000)/1000:null;o.min=Math.round(t.min*10)/10;if(t.t==="var")o.sub=t.sub||"fartlek";}
       return o;});
     var rec={id:F.id||S.nextId++,date:F.date,disc:F.disc,tr:clean,obs:(F.obs||"").trim()};
