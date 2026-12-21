@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
   </a>
   <a class="tool" href="../composicion/">
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M8 21l1-7-2-1 1.5-5h7L17 13l-2 1 1 7"/><path d="M10.5 11h3" opacity=".6"/></svg></span>
-    <span><b>Mi composición corporal</b><span class="d">Tus informes de InBody: músculo, grasa y su evolución.</span></span>
+    <span><b>Mi composición corporal</b><span class="d">Tus informes de InBody: músculo, grasa y su evolución.</span><span class="last" id="lastC"></span></span>
   </a>
   <p class="note">Tus registros se guardan solo en este teléfono, no se envían a ningún lado. Esta app no reemplaza la indicación de tu médico.</p>
 </main>
@@ -67,6 +67,10 @@ var M=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 try{var P=JSON.parse(localStorage.getItem("msp_presion_v1")||"null");
   if(P&&!P.demo&&P.regs&&P.regs.length){var u=P.regs.reduce(function(a,r){var k=(r.date||"")+" "+(r.time||"");return k>a?k:a;},"");
     if(u.trim()){var p=u.split(" ")[0].split("-");document.getElementById("lastP").textContent="Última medición: "+(+p[2])+" "+M[+p[1]-1];}}
+}catch(e){}
+try{var C=JSON.parse(localStorage.getItem("msp_composicion_v1")||"null");
+  if(C&&!C.demo&&C.regs&&C.regs.length){var uc=C.regs.reduce(function(a,r){return (r.date||"")>a?r.date:a;},"");
+    if(uc){var q=uc.split("-");document.getElementById("lastC").textContent="Última medición: "+(+q[2])+" "+M[+q[1]-1]+" "+q[0];}}
 }catch(e){}
 })();
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(function(){});}catch(e){}}

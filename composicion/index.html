@@ -14,49 +14,374 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* Layout: pantalla de composición corporal (InBody). Por ahora, en blanco. */
-:root{--navy:#25348F;--green:#2F6B5B;--mint:#D6EFE6;--bg:#F5F6FA;--card:#FFFFFF;--ink:#1C2033;--muted:#5D6478;--line:#DDE1EC;
+/* Layout: composición corporal (InBody). Encabezado azul, última medición en tarjetas, un gráfico por variable, tabla de mediciones.
+   Los datos llegan por un link que manda el Dr. Tortolo (composicion/#c=...) o se cargan a mano. Modo médico: composicion/#medico */
+:root{--navy:#25348F;--green:#2F6B5B;--mint:#D6EFE6;--sand:#EFE9DC;--bg:#F5F6FA;--card:#FFFFFF;--ink:#1C2033;--muted:#5D6478;--line:#DDE1EC;--on:#FFFFFF;--sc:#257de0;
   --font:"Carlito",Calibri,"Segoe UI",system-ui,sans-serif;color-scheme:light}
-@media (prefers-color-scheme: dark){:root{--navy:#8E9CF0;--green:#7CC9AE;--mint:#1F3A33;--bg:#11131C;--card:#1A1D2A;--ink:#E9EBF3;--muted:#A3A9BD;--line:#2C3042;color-scheme:dark}}
+@media (prefers-color-scheme: dark){:root{--navy:#8E9CF0;--green:#7CC9AE;--mint:#1F3A33;--sand:#2B2820;--bg:#11131C;--card:#1A1D2A;--ink:#E9EBF3;--muted:#A3A9BD;--line:#2C3042;--on:#11131C;--sc:#338ced;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.4}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto}
 header{background:#25348F;color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 22px}
 header .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;color:#fff;text-decoration:none}
-.tool span.last{display:block;color:var(--green);font-size:14px;font-weight:700;margin-top:2px}
 header h1{margin:4px 0 0;font-size:28px;text-wrap:balance}
 header p{margin:6px 0 0;opacity:.85;font-size:15px}
-main{padding:18px 16px 28px;display:flex;flex-direction:column;gap:12px}
-a.tool,div.tool{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:inherit}
-a.tool:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-.tool .ic{flex:none;width:48px;height:48px;border-radius:12px;background:var(--mint);display:grid;place-items:center;color:var(--green)}
-.tool .ic svg{width:28px;height:28px}
-.tool b{font-size:19px;display:block}
-.tool span.d{color:var(--muted);font-size:15px}
-.tool.soon{opacity:.6}
-.pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--line);color:var(--muted);margin-left:6px;vertical-align:2px}
-.note{color:var(--muted);font-size:14px;margin:6px 4px 0}
+main{padding:16px 16px 28px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 6px;font-size:18px}
+h2.sec{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:8px 0 -4px}
+.muted{color:var(--muted);font-size:14px}
+.banner{background:var(--sand);border-radius:12px;padding:12px 14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.hint{background:var(--sand);border-radius:12px;padding:10px 12px;font-size:14px}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--navy);color:var(--on)}
+.btn.sec{background:var(--mint);color:var(--green)}
+.btn.ghost{background:none;color:var(--navy);border:1px solid var(--line)}
+.btn.wa{background:#25D366;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi b{font-size:24px;font-variant-numeric:tabular-nums}
+.kpi small{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kpi small.up{color:var(--green);font-weight:700}
+.kpi small.bad{color:#C0563A;font-weight:700}
+.evosum{margin:0 0 6px;font-size:15px;font-variant-numeric:tabular-nums}
+.chart svg{width:100%;height:auto;display:block}
+path.sc{stroke:var(--sc);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+circle.sc{fill:var(--sc);stroke:var(--card);stroke-width:2}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:700;vertical-align:bottom;white-space:normal}
+th:first-child,td:first-child{text-align:left}
+td .by{display:block;font-size:11px;color:var(--muted)}
+.del{background:none;border:0;color:var(--muted);font-size:18px;padding:0 4px}
+label{font-size:14px;color:var(--muted);display:block;margin:8px 0 4px}
+input[type=text],input[type=date],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input.dec{font-weight:700;font-size:18px;text-align:center;font-variant-numeric:tabular-nums}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.f3 label{font-size:13px;min-height:34px}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,12,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:92%;overflow-y:auto}
+.sheet h3{margin:0;font-size:22px}
+.irow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
+.irow:last-child{border-bottom:0}
+.irow span:first-child{white-space:nowrap}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:var(--mint);color:var(--green);margin-left:6px}
+.tag.old{background:var(--line);color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.bkline{display:block;width:100%;background:var(--sand);border:0;border-radius:10px;padding:8px 12px;font-weight:700;color:var(--ink);text-align:left}
+.mrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
+.mrow .top{display:flex;gap:8px;align-items:center}
+.mrow .top input{flex:1}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 18px}
+[data-tip]{cursor:pointer}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <a class="brand" href="../registros/">‹ Otros registros</a>
-  <h1>Mi composición corporal</h1>
-  <p>Tus informes de InBody y su evolución.</p>
+  <h1 id="title">Mi composición corporal</h1>
+  <p id="subtitle">Tus mediciones de InBody y su evolución.</p>
 </header>
-<main>
-  <div class="tool" style="flex-direction:column;align-items:flex-start;gap:6px">
-    <b>Próximamente</b>
-    <span class="d">Acá vas a ver los resultados de tus mediciones de InBody: masa muscular, grasa corporal y cómo cambian con el tiempo.</span>
-  </div>
-</main>
+<main id="main"></main>
 <footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>
 </div>
+<div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(function(){});}catch(e){}}
+(function(){
+"use strict";
+/* Datos del paciente: solo en este teléfono.
+   S.regs: [{id, date:"AAAA-MM-DD", peso, mg (masa grasa, kg), mme (masa musculoesquelética, kg), by?:"Dr. Mauro Tortolo"}]
+   Los porcentajes (% de grasa y % de masa musculoesquelética) se calculan con el peso; no se guardan.
+   Link del médico: composicion/#c=<base64url de {t:1, p:"Nombre", e:"Dr. Mauro Tortolo", r:[["AAAA-MM-DD",peso,mg,mme],...]}> */
+var KEY="msp_composicion_v1", MKEY="msp_medico_v1", DR="Dr. Mauro Tortolo";
+var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+var MESES_L=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function today(){return ds(new Date());}
+function addDays(s,n){var d=pd(s);d.setDate(d.getDate()+n);return ds(d);}
+function shortDate(s){var d=pd(s);return d.getDate()+" "+MESES[d.getMonth()]+" "+String(d.getFullYear()).slice(2);}
+function longDate(s){var d=pd(s);return d.getDate()+" de "+MESES_L[d.getMonth()]+" de "+d.getFullYear();}
+function num(x,dec){var f=Math.pow(10,dec==null?1:dec);return (Math.round(x*f)/f).toFixed(dec==null?1:dec).replace(".",",");}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function decStr(v){return v==null||v===""?"":String(v).replace(".",",");}
+function parseDec(x){var v=parseFloat(String(x==null?"":x).trim().replace(/\s/g,"").replace(",","."));return isNaN(v)?null:v;}
+function r1(x){return Math.round(x*10)/10;}
+function validDate(s){return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s||"")&&s<=today()&&s>="1990-01-01";}
+/* Devuelve un texto con el problema, o "" si los valores son razonables */
+function check(peso,mg,mme){
+  if(peso==null||mg==null||mme==null)return "Completá los tres valores.";
+  if(peso<20||peso>350)return "Revisá el peso: escribilo en kilos, por ejemplo 78,4.";
+  if(mg<0.5||mg>=peso*0.8)return "Revisá la masa grasa: va en kilos, no en porcentaje.";
+  if(mme<5||mme>=peso*0.7)return "Revisá la masa musculoesquelética: va en kilos.";
+  return "";
+}
+function pg(r){return r.mg/r.peso*100;}
+function pm(r){return r.mme/r.peso*100;}
+
+function blank(){return {v:1,regs:[],nextId:1};}
+function migrate(x){if(!x||typeof x!=="object"||!Array.isArray(x.regs))return blank();if(!x.v)x.v=1;if(!x.nextId)x.nextId=x.regs.reduce(function(a,r){return Math.max(a,(r.id||0)+1);},1);return x;}
+var S;try{var raw=localStorage.getItem(KEY);S=raw?migrate(JSON.parse(raw)):blank();}catch(e){S=blank();}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+var storageOK=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;toast("No se pudo guardar en este navegador");}}
+function regs(){return S.regs.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id;});}
+function addReg(date,peso,mg,mme,by){
+  S.regs=S.regs.filter(function(r){return r.date!==date;});
+  var r={id:S.nextId++,date:date,peso:r1(peso),mg:r1(mg),mme:r1(mme)};if(by)r.by=by;S.regs.push(r);
+}
+function demo(){
+  var x=blank();x.demo=true;var d0=addDays(today(),-300);
+  var D=[[88.4,31.2,30.1],[86.9,29.4,30.3],[85.1,27.3,30.6],[83.6,25.4,31.0],[82.9,24.2,31.4],[82.1,23.0,31.8]];
+  D.forEach(function(v,i){x.regs.push({id:x.nextId++,date:addDays(d0,i*60),peso:v[0],mg:v[1],mme:v[2],by:DR});});
+  return x;
+}
+
+var main=document.getElementById("main"),sheetBg=document.getElementById("sheetBg"),sheet=document.getElementById("sheet");
+var toastT;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2600);}
+function closeSheet(){sheetBg.classList.remove("open");}
+sheetBg.addEventListener("click",function(e){if(e.target===sheetBg)closeSheet();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
+function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
+function standalone(){return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;}
+function confirmSheet(msg,label,ok){
+  sheet.innerHTML='<h3 id="sheetTitle">'+esc(msg)+'</h3><div class="row"><button class="btn ghost" id="cfNo">Cancelar</button><button class="btn" id="cfYes">'+esc(label)+"</button></div>";
+  sheetBg.classList.add("open");
+  document.getElementById("cfNo").onclick=closeSheet;
+  document.getElementById("cfYes").onclick=function(){closeSheet();ok();};
+}
+
+/* ---------- Gráficos: eje de tiempo real (las mediciones no tienen intervalos fijos) ---------- */
+var VARS=[
+  {id:"peso",t:"Peso",u:"kg",f:function(r){return r.peso;},good:0,dec:1},
+  {id:"pg",t:"Grasa corporal",u:"%",f:pg,good:-1,dec:1,sub:function(r){return num(r.mg,1)+" kg de masa grasa";}},
+  {id:"mg",t:"Masa grasa",u:"kg",f:function(r){return r.mg;},good:-1,dec:1},
+  {id:"mme",t:"Masa musculoesquelética",u:"kg",f:function(r){return r.mme;},good:1,dec:1,sub:function(r){return num(pm(r),1)+" % del peso";}},
+  {id:"pm",t:"Masa musculoesquelética",u:"% del peso",f:pm,good:1,dec:1}
+];
+function fmtV(v,x){return num(v,x.dec)+(x.u==="kg"?" kg":x.u==="%"?" %":" %");}
+function ticks(mn,mx){
+  var span=(mx-mn)||Math.max(1,Math.abs(mx)*0.05),raw=span/3,p=Math.pow(10,Math.floor(Math.log10(raw)));
+  var st=[1,2,2.5,5,10].map(function(f){return f*p;}).filter(function(x){return x>=raw;})[0];
+  var lo=Math.floor((mn-st/3)/st)*st,hi=Math.ceil((mx+st/3)/st)*st,t=[];for(var i=lo;i<=hi+1e-9;i+=st)t.push(Math.round(i*100)/100);return t;
+}
+function chart(x,rs){
+  var W=340,H=170,pl=44,pr=14,pt=12,pb=26;
+  var vals=rs.map(x.f),tk=ticks(Math.min.apply(null,vals),Math.max.apply(null,vals)),lo=tk[0],hi=tk[tk.length-1];
+  var t0=pd(rs[0].date).getTime(),t1=pd(rs[rs.length-1].date).getTime();if(t1===t0)t1=t0+1;
+  function X(r){return rs.length===1?(pl+W-pr)/2:pl+(W-pl-pr)*(pd(r.date).getTime()-t0)/(t1-t0);}
+  function Y(v){return pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));}
+  var g="";tk.forEach(function(v){g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+num(v,v%1?1:0)+"</text>";});
+  var idx=rs.length<=4?rs.map(function(_,i){return i;}):[0,Math.round((rs.length-1)/2),rs.length-1];
+  idx.forEach(function(i){var r=rs[i],xx=X(r),anc=rs.length===1?"middle":i===0?"start":i===rs.length-1?"end":"middle";g+='<text x="'+xx+'" y="'+(H-8)+'" text-anchor="'+anc+'" font-size="11" fill="var(--muted)">'+shortDate(r.date)+"</text>";});
+  var path="",dots="",hits="";
+  rs.forEach(function(r,i){var xx=X(r),yy=Y(x.f(r));path+=(i?" L":"M")+xx.toFixed(1)+","+yy.toFixed(1);dots+='<circle cx="'+xx+'" cy="'+yy+'" r="'+(i===rs.length-1?5.5:4)+'" class="sc"/>';hits+='<circle cx="'+xx+'" cy="'+yy+'" r="15" fill="transparent" data-tip="'+shortDate(r.date)+" · "+fmtV(x.f(r),x)+'"/>';});
+  return '<div class="chart"><svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+esc(x.t)+': evolución">'+g+'<path d="'+path+'" class="sc" fill="none"/>'+dots+hits+"</svg></div>";
+}
+function delta(v,x,showGood){
+  if(v==null)return "";var s=(v>0?"+":v<0?"−":"")+num(Math.abs(v),x.dec)+(x.u==="kg"?" kg":" pts");
+  var cls=!showGood||!x.good||Math.abs(v)<0.05?"":(v*x.good>0?"up":"bad");return {t:s,c:cls};
+}
+
+/* ---------- Pantalla del paciente ---------- */
+function notices(){
+  if(S.demo)return '<div class="banner"><div><b>Estás viendo un ejemplo</b> de seis mediciones en diez meses. Cuando guardes tu primera medición, el ejemplo se borra solo.</div><div><button class="btn" id="exitDemo">Salir del ejemplo</button></div></div>';
+  return "";
+}
+function render(){
+  document.getElementById("title").textContent=mode==="medico"?"Composición corporal · modo médico":"Mi composición corporal";
+  document.getElementById("subtitle").textContent=mode==="medico"?"Cargá las mediciones de un paciente y mandáselas por WhatsApp.":"Tus mediciones de InBody y su evolución.";
+  if(mode==="medico"){renderMedico();return;}
+  var rs=regs(),h=notices();
+  if(!rs.length){
+    h+='<div class="card"><h3>Todavía no tenés mediciones</h3><p style="margin:0">Después de cada InBody, tu médico te manda un link por WhatsApp. Al tocarlo, tus resultados se guardan acá y vas a poder ver cómo cambian con el tiempo.</p></div>';
+    h+=actions();
+    h+='<div><button class="btn ghost" id="seeDemo" style="width:100%">Ver un ejemplo</button></div>';
+    main.innerHTML=h;bind();return;
+  }
+  var last=rs[rs.length-1],prev=rs.length>1?rs[rs.length-2]:null,first=rs[0];
+  h+='<h2 class="sec">Tu última medición</h2><p class="muted" style="margin:0">'+longDate(last.date)+(prev?" · comparada con la del "+shortDate(prev.date):"")+"</p>";
+  h+='<div class="kpis">'+[VARS[0],VARS[1],VARS[2],VARS[3]].map(function(x){
+    var v=x.f(last),d=prev?delta(v-x.f(prev),x,true):null;
+    return '<div class="kpi"><span>'+x.t+(x.id==="pg"?"":"")+'</span><b>'+fmtV(v,x)+"</b>"+(x.sub?'<small>'+x.sub(last)+"</small>":"")+(d?'<small class="'+d.c+'">'+d.t+" desde la anterior</small>":"")+"</div>";
+  }).join("")+"</div>";
+  h+='<div class="hint">El objetivo, en la mayoría de los casos: que <b>baje la grasa</b> y que <b>el músculo se mantenga o suba</b>. El peso solo no alcanza para saber qué cambió.</div>';
+  if(rs.length>1){
+    h+='<h2 class="sec">Evolución</h2><p class="muted" style="margin:0">'+rs.length+" mediciones, del "+shortDate(first.date)+" al "+shortDate(last.date)+". Tocá un punto para ver el dato.</p>";
+    VARS.forEach(function(x){
+      var a=x.f(first),b=x.f(last),d=delta(b-a,x,true);
+      h+='<div class="card"><h3>'+x.t+(x.id==="pm"?" (% del peso)":x.u==="kg"?" (kg)":" (%)")+'</h3><p class="evosum">Primera: <b>'+fmtV(a,x)+"</b> · Última: <b>"+fmtV(b,x)+'</b>'+(d.t?' · <span class="'+(d.c==="up"?"":"")+'" style="color:'+(d.c==="up"?"var(--green)":d.c==="bad"?"#C0563A":"inherit")+';font-weight:700">'+d.t+"</span>":"")+"</p>"+chart(x,rs)+"</div>";
+    });
+  }else{
+    h+='<p class="muted" style="margin:0">Con tu próxima medición vas a ver los gráficos de evolución.</p>';
+  }
+  h+='<h2 class="sec">Todas tus mediciones</h2><div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Peso (kg)</th><th>Grasa (%)</th><th>Masa grasa (kg)</th><th>Músculo (kg)</th><th>Músculo (%)</th><th></th></tr></thead><tbody>'+
+    rs.slice().reverse().map(function(r){return "<tr><td>"+shortDate(r.date)+(r.by?'<span class="by">del médico</span>':'<span class="by">cargada por vos</span>')+"</td><td>"+num(r.peso,1)+"</td><td>"+num(pg(r),1)+"</td><td>"+num(r.mg,1)+"</td><td>"+num(r.mme,1)+"</td><td>"+num(pm(r),1)+'</td><td><button class="del" data-del="'+r.id+'" aria-label="Borrar la medición del '+shortDate(r.date)+'">×</button></td></tr>';}).join("")+"</tbody></table></div>";
+  h+='<p class="muted" style="margin:0">Músculo: masa musculoesquelética. Los porcentajes se calculan sobre el peso de ese día.</p>';
+  h+=actions();
+  h+=backupCard();
+  main.innerHTML=h;bind();
+}
+function actions(){
+  return '<div class="card"><h3>Agregar mediciones</h3><p class="muted" style="margin:0 0 10px">Si tu médico te mandó un link y al tocarlo no se guardó, copiá el mensaje de WhatsApp y pegalo acá.</p><div class="row"><button class="btn" id="paste">Pegar el mensaje de mi médico</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" id="manual">Cargar una medición a mano</button></div></div>';
+}
+function backupCard(){
+  if(S.demo)return "";
+  return '<div class="card" id="bkCard"><h3>Copia de seguridad</h3><p class="muted" style="margin:0 0 10px">Tus mediciones se guardan solo en este teléfono. Si lo cambiás o borrás la app, se pierden. Guardá una copia de vez en cuando.</p><div class="row"><button class="btn sec" id="bkSave">Guardar una copia</button><button class="btn ghost" id="bkLoad">Recuperar una copia</button></div><input type="file" id="bkFile" accept=".json,application/json" hidden></div>';
+}
+function bind(){
+  var b;
+  if((b=document.getElementById("exitDemo")))b.onclick=function(){S=blank();save();render();};
+  if((b=document.getElementById("seeDemo")))b.onclick=function(){S=demo();save();render();window.scrollTo(0,0);};
+  if((b=document.getElementById("paste")))b.onclick=openPaste;
+  if((b=document.getElementById("manual")))b.onclick=openManual;
+  if((b=document.getElementById("bkSave")))b.onclick=backupSave;
+  if((b=document.getElementById("bkLoad")))b.onclick=function(){document.getElementById("bkFile").click();};
+  if((b=document.getElementById("bkFile")))b.onchange=backupLoad;
+  main.querySelectorAll("[data-del]").forEach(function(x){x.onclick=function(){var id=+x.getAttribute("data-del"),r=S.regs.filter(function(q){return q.id===id;})[0];if(!r)return;confirmSheet("¿Borrar la medición del "+shortDate(r.date)+"?","Borrar",function(){S.regs=S.regs.filter(function(q){return q.id!==id;});save();render();toast("Medición borrada");});};});
+}
+main.addEventListener("click",function(e){var tp=e.target.closest("[data-tip]");if(tp)toast(tp.getAttribute("data-tip"));});
+
+/* Carga manual */
+function openManual(){
+  sheet.innerHTML='<h3 id="sheetTitle">Cargar una medición</h3><p class="muted" style="margin:0">Copiá los valores de tu informe de InBody.</p>'+
+    '<label for="mDate">Fecha de la medición</label><input type="date" id="mDate" value="'+today()+'" max="'+today()+'">'+
+    '<div class="f3"><div><label for="mPeso">Peso (kg)</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="mPeso" placeholder="78,4"></div><div><label for="mMg">Masa grasa (kg)</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="mMg" placeholder="22,1"></div><div><label for="mMme">Masa musculoesquelética (kg)</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="mMme" placeholder="31,5"></div></div>'+
+    '<p class="muted" style="margin:0">El porcentaje de grasa y el de músculo se calculan solos.</p><div class="row"><button class="btn ghost" id="mNo">Cancelar</button><button class="btn" id="mOk">Guardar</button></div>';
+  sheetBg.classList.add("open");
+  document.getElementById("mNo").onclick=closeSheet;
+  document.getElementById("mOk").onclick=function(){
+    var d=document.getElementById("mDate").value,p=parseDec(document.getElementById("mPeso").value),g=parseDec(document.getElementById("mMg").value),m=parseDec(document.getElementById("mMme").value);
+    if(!validDate(d)){toast("Elegí una fecha válida");return;}
+    var c=check(p,g,m);if(c){toast(c);return;}
+    var had=S.regs.some(function(r){return r.date===d;})&&!S.demo;
+    function go(){if(S.demo)S=blank();addReg(d,p,g,m,null);save();closeSheet();render();toast(storageOK?"Medición guardada":"No se pudo guardar en este navegador");}
+    if(had)confirmSheet("Ya tenés una medición del "+shortDate(d)+". ¿Reemplazarla?","Reemplazar",go);else go();
+  };
+}
+
+/* ---------- Link del médico ---------- */
+function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)));}
+function parsePayload(s){
+  var m=/[#&?]c=([A-Za-z0-9_-]+)/.exec(s||"");if(!m)return null;
+  var o;try{o=JSON.parse(b64d(m[1]));}catch(e){return null;}
+  if(!o||o.t!==1||!Array.isArray(o.r))return null;
+  var seen={},r=[];
+  o.r.forEach(function(a){if(!Array.isArray(a)||a.length<4)return;var d=String(a[0]),p=+a[1],g=+a[2],mm=+a[3];if(!validDate(d)||!isFinite(p)||!isFinite(g)||!isFinite(mm)||check(p,g,mm))return;seen[d]=[d,r1(p),r1(g),r1(mm)];});
+  Object.keys(seen).sort().forEach(function(d){r.push(seen[d]);});
+  if(!r.length)return null;
+  return {p:typeof o.p==="string"?o.p.trim().slice(0,80):"",e:typeof o.e==="string"&&o.e.trim()?o.e.trim().slice(0,80):DR,r:r};
+}
+function openPaste(){
+  sheet.innerHTML='<h3 id="sheetTitle">Mensaje de tu médico</h3><p class="muted" style="margin:0">Copiá el mensaje de WhatsApp (o solo el link) y pegalo acá.</p><textarea id="pasteIn" rows="5" placeholder="Pegá acá el mensaje"></textarea><div class="row"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pGo">Continuar</button></div>';
+  sheetBg.classList.add("open");
+  document.getElementById("pNo").onclick=closeSheet;
+  document.getElementById("pGo").onclick=function(){var P=parsePayload(document.getElementById("pasteIn").value);if(!P){toast("No encontré mediciones en ese texto. Pegá el mensaje completo.");return;}openImport(P);};
+}
+function openImport(P){
+  var mine={};if(!S.demo)S.regs.forEach(function(r){mine[r.date]=r;});
+  var nNew=0,nUpd=0;
+  var h='<h3 id="sheetTitle">Tus mediciones de InBody</h3><p style="margin:0"><b>'+esc(P.e)+'</b> te mandó '+(P.r.length===1?"una medición":P.r.length+" mediciones")+'.'+(P.p?'<br><span class="muted">Para: '+esc(P.p)+"</span>":"")+"</p>";
+  if(isIOS()&&!standalone())h+='<div class="hint">¿Tenés la app instalada en la pantalla de inicio? En el iPhone, la app instalada guarda sus datos aparte. En ese caso, copiá el mensaje de WhatsApp, abrí la app desde la pantalla de inicio, entrá a <b>Mi composición corporal</b> y tocá <b>Pegar el mensaje de mi médico</b>.</div>';
+  h+='<div class="card" style="padding:4px 14px">'+P.r.slice().reverse().map(function(a){
+    var m=mine[a[0]],same=m&&m.peso===a[1]&&m.mg===a[2]&&m.mme===a[3],tag=!m?'<span class="tag">nueva</span>':same?'<span class="tag old">ya la tenías</span>':'<span class="tag">actualiza la tuya</span>';
+    if(!m)nNew++;else if(!same)nUpd++;
+    return '<div class="irow"><span>'+shortDate(a[0])+tag+'</span><span>'+num(a[1],1)+" kg · "+num(a[2]/a[1]*100,1)+" % grasa · "+num(a[3],1)+" kg músc.</span></div>";
+  }).join("")+"</div>";
+  var nothing=!nNew&&!nUpd;
+  h+=nothing?'<p class="muted" style="margin:0">Ya tenías todas estas mediciones guardadas.</p><div class="row"><button class="btn" id="iNo">Listo</button></div>'
+    :'<div class="row"><button class="btn ghost" id="iNo">Ahora no</button><button class="btn" id="iOk">Guardar en mi registro</button></div>';
+  sheet.innerHTML=h;sheetBg.classList.add("open");sheet.scrollTop=0;
+  document.getElementById("iNo").onclick=closeSheet;
+  var ok=document.getElementById("iOk");
+  if(ok)ok.onclick=function(){
+    if(S.demo)S=blank();
+    P.r.forEach(function(a){var m=null;S.regs.forEach(function(r){if(r.date===a[0])m=r;});if(m&&m.peso===a[1]&&m.mg===a[2]&&m.mme===a[3])return;addReg(a[0],a[1],a[2],a[3],P.e);});
+    save();closeSheet();mode="pac";render();window.scrollTo(0,0);
+    toast(storageOK?(nNew+nUpd===1?"Medición guardada":"Se guardaron "+(nNew+nUpd)+" mediciones"):"No se pudo guardar en este navegador");
+  };
+}
+
+/* ---------- Modo médico (composicion/#medico): cargar mediciones de un paciente y mandarlas ---------- */
+var mode="pac", M=null, mf={p:"",rows:[]};
+function loadM(){if(M)return;try{M=JSON.parse(localStorage.getItem(MKEY)||"null");}catch(e){M=null;}if(!M||typeof M!=="object")M={v:1};if(!M.comp)M.comp={};}
+function saveM(){try{localStorage.setItem(MKEY,JSON.stringify(M));}catch(e){}}
+function blankRow(){return {d:today(),p:"",g:"",m:""};}
+function renderMedico(){
+  loadM();if(!mf.rows.length)mf.rows=[blankRow()];
+  var pats=Object.keys(M.comp).sort();
+  var h='<div class="card"><h3>Paciente</h3><label for="mdP">Nombre y apellido</label><input type="text" id="mdP" list="mdPats" value="'+esc(mf.p)+'" autocomplete="off" placeholder="Por ejemplo, Juan Pérez"><datalist id="mdPats">'+pats.map(function(p){return '<option value="'+esc(p)+'">';}).join("")+'</datalist>';
+  var prevs=M.comp[mf.p]||[];
+  if(prevs.length)h+='<p class="muted" style="margin:8px 0 0">Ya le mandaste '+prevs.length+(prevs.length===1?" medición":" mediciones")+' (la última, del '+shortDate(prevs[prevs.length-1][0])+'). Van de nuevo en el link, así tiene todo su historial.</p>';
+  h+="</div>";
+  h+='<div class="card"><h3>Mediciones nuevas</h3><p class="muted" style="margin:0">Copiá los valores del informe de InBody.</p>'+mf.rows.map(function(r,i){
+    return '<div class="mrow"><div class="top"><input type="date" data-mr="'+i+'" data-k="d" value="'+esc(r.d)+'" max="'+today()+'" aria-label="Fecha">'+(mf.rows.length>1?'<button class="del" data-mrdel="'+i+'" aria-label="Quitar">×</button>':"")+'</div><div class="f3"><div><label>Peso (kg)</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" data-mr="'+i+'" data-k="p" value="'+esc(r.p)+'"></div><div><label>Masa grasa (kg)</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" data-mr="'+i+'" data-k="g" value="'+esc(r.g)+'"></div><div><label>Masa musc.-esquelética (kg)</label><input type="text" inputmode="decimal" autocomplete="off" class="dec" data-mr="'+i+'" data-k="m" value="'+esc(r.m)+'"></div></div></div>';
+  }).join("")+'<button class="btn ghost" id="mdAdd" style="margin-top:10px;width:100%">+ Otra medición</button></div>';
+  h+='<div class="row"><button class="btn wa" id="mdSend">Armar el mensaje de WhatsApp</button></div>';
+  h+='<p class="muted" style="margin:0">Las mediciones que mandás se guardan solo en este teléfono, para poder reenviarle al paciente todo su historial. <a href="./" style="color:var(--navy)">Salir del modo médico</a></p>';
+  main.innerHTML=h;
+  document.getElementById("mdP").oninput=function(){mf.p=this.value.trim();};
+  document.getElementById("mdP").onchange=function(){mf.p=this.value.trim();renderMedico();};
+  main.querySelectorAll("[data-mr]").forEach(function(inp){inp.oninput=function(){mf.rows[+inp.getAttribute("data-mr")][inp.getAttribute("data-k")]=inp.value;};});
+  main.querySelectorAll("[data-mrdel]").forEach(function(b){b.onclick=function(){mf.rows.splice(+b.getAttribute("data-mrdel"),1);renderMedico();};});
+  document.getElementById("mdAdd").onclick=function(){mf.rows.push(blankRow());renderMedico();};
+  document.getElementById("mdSend").onclick=medicoSend;
+}
+function medicoSend(){
+  if(!mf.p){toast("Escribí el nombre del paciente");return;}
+  var news=[];
+  for(var i=0;i<mf.rows.length;i++){var r=mf.rows[i];if(!r.p&&!r.g&&!r.m)continue;var p=parseDec(r.p),g=parseDec(r.g),m=parseDec(r.m);if(!validDate(r.d)){toast("Revisá la fecha de la medición "+(i+1));return;}var c=check(p,g,m);if(c){toast("Medición "+(i+1)+": "+c);return;}news.push([r.d,r1(p),r1(g),r1(m)]);}
+  if(!news.length){toast("Cargá al menos una medición");return;}
+  var all={};(M.comp[mf.p]||[]).forEach(function(a){all[a[0]]=a;});news.forEach(function(a){all[a[0]]=a;});
+  var list=Object.keys(all).sort().map(function(k){return all[k];});
+  var url=location.origin+location.pathname+"#c="+b64e(JSON.stringify({t:1,p:mf.p,e:DR,r:list}));
+  var first=mf.p.split(" ")[0];
+  var msg="Hola, "+first+". Te mando tus resultados del InBody"+(list.length>1?" con todo tu historial":"")+". Tocá el link para guardarlos en tu app Mejor Sin Pastillas y ver cómo vas evolucionando:\n"+url;
+  M.comp[mf.p]=list;saveM();
+  sheet.innerHTML='<h3 id="sheetTitle">Mensaje para '+esc(mf.p)+'</h3><textarea rows="6" id="mdMsg" readonly>'+esc(msg)+'</textarea><div class="row"><button class="btn ghost" id="mdCopy">Copiar</button><a class="btn wa" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msg)+'">Abrir WhatsApp</a></div><button class="btn ghost" id="mdNext">Cargar otro paciente</button>';
+  sheetBg.classList.add("open");
+  document.getElementById("mdCopy").onclick=function(){var t=document.getElementById("mdMsg");try{navigator.clipboard.writeText(msg).then(function(){toast("Mensaje copiado");},function(){t.select();toast("Copialo a mano");});}catch(e){t.select();toast("Copialo a mano");}};
+  document.getElementById("mdNext").onclick=function(){mf={p:"",rows:[]};closeSheet();renderMedico();window.scrollTo(0,0);};
+}
+
+/* ---------- Copia de seguridad ---------- */
+function backupSave(){
+  var data=JSON.stringify({app:"msp-composicion",fecha:today(),datos:S}),name="mi-composicion-copia-"+today()+".json";
+  try{var file=new File([data],name,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Copia de mi composición corporal"}).then(function(){S.lastBackup=new Date().toISOString();save();},function(){});return;}}catch(e){}
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();S.lastBackup=new Date().toISOString();save();toast("Copia descargada");
+}
+function backupLoad(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;var rd=new FileReader();
+  rd.onload=function(){try{var o=JSON.parse(rd.result);if(o.app!=="msp-composicion"||!o.datos)throw 0;var d=migrate(o.datos);
+    confirmSheet("¿Reemplazar tus mediciones por las de la copia?","Recuperar",function(){S=d;S.demo=false;save();render();toast("Datos recuperados");});}catch(x){toast("Ese archivo no es una copia de composición corporal");}};
+  rd.readAsText(f);e.target.value="";
+}
+
+function route(){
+  closeSheet();var h=location.hash||"";
+  if(/^#medico/.test(h)){mode="medico";render();return;}
+  mode="pac";render();
+  if(/[#&]c=/.test(h)){var P=parsePayload(h);try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+    if(P)openImport(P);else toast("Ese link está incompleto. Pedile a tu médico que te lo reenvíe.");}
+}
+window.addEventListener("hashchange",route);
+route();
+if("serviceWorker" in navigator){try{navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"}).catch(function(){});}catch(e){}}
+})();
 </script>
 </body>
 </html>
