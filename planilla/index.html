@@ -76,6 +76,26 @@ nav button[aria-current="page"]{color:var(--navy);font-weight:700}
 .seg.scale button{min-width:0;flex:1 0 8%;padding:0}
 .seg.pct{display:grid;grid-template-columns:repeat(6,1fr)}
 .seg.pct button{min-width:0;padding:0}
+.seg.hyd{display:grid;grid-template-columns:repeat(3,1fr)}
+.seg.hyd button{min-width:0;height:auto;min-height:52px;padding:6px 4px;line-height:1.15;font-size:15px}
+.seg.hyd button[data-v="1"][aria-pressed="true"]{background:#C0563A;border-color:#C0563A;color:#fff}
+.seg.hyd button[data-v="2"][aria-pressed="true"]{background:#C99A1E;border-color:#C99A1E;color:#fff}
+.seg.hyd button[data-v="3"][aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--on)}
+.infolink{background:none;border:0;padding:2px 0;color:var(--navy);font-weight:700;font-size:15px;text-align:left;align-self:flex-start}
+.infolink::after{content:" ›";font-size:17px}
+.hidsig{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.hidsig .n{flex:none;width:40px;height:40px;border-radius:12px;background:var(--mint);color:var(--green);display:grid;place-items:center}
+.hidsig .n svg{width:22px;height:22px}
+.hidsig b.t{display:block}
+.hidq{margin-top:12px}
+.hidq p{margin:0 0 6px;font-weight:700}
+.hidq .seg{display:grid;grid-template-columns:1fr 1fr}
+.hidq .seg button{height:auto;min-height:48px;padding:6px 8px;line-height:1.2}
+.hidres{margin-top:12px;background:var(--mint);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.hidres .big{font-size:20px;font-weight:700;color:var(--green)}
+.card ul.lst{margin:4px 0 0;padding-left:20px}
+.card ul.lst li{margin:4px 0}
+.lema{background:#25348F;color:#fff;border-radius:14px;padding:14px;font-weight:700;text-align:center;letter-spacing:.02em}
 .num{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center;max-width:260px}
 .num button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px;font-weight:700}
 .num input{height:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
@@ -181,12 +201,16 @@ table.agrid td.on{background:var(--mint);color:var(--green);font-weight:700}
 (function(){
 "use strict";
 var KEY="msp_planilla_v1";
-/* Filas de la planilla del Cuaderno. t: check | pct | time | num | scale | sat */
+/* Filas de la planilla del Cuaderno. t: check | pct | time | num | scale | sat | hyd */
+/* Hidratación (dic 2026): se guarda S.d[día].hid = 1 (pobre), 2 (podría haber sido mejor) o 3 (buena). */
+var HYD=[[1,"Pobre","Pobre"],[2,"Podría haber sido mejor","Regular"],[3,"Buena","Buena"]];
+function hydL(v,i){for(var k=0;k<HYD.length;k++)if(HYD[k][0]===Math.round(v))return HYD[k][i||2];return "";}
 var PILARES=[
  {id:"nut",name:"Nutrición apropiada",rows:[
    {id:"qc",label:"Qué comer",hint:"¿Cuánto cumpliste? (%)",t:"pct"},
    {id:"pb",label:"Primer bocado",hint:"Horario",t:"time"},
-   {id:"ub",label:"Último bocado",hint:"Horario",t:"time",late:true}]},
+   {id:"ub",label:"Último bocado",hint:"Horario",t:"time",late:true},
+   {id:"hid",label:"Hidratación",hint:"¿Cómo fue tu hidratación hoy?",t:"hyd"}]},
  {id:"fis",name:"Entrenamiento físico",rows:[
    {id:"ef",label:"Sesión de entrenamiento de fuerza",short:"Fuerza",t:"check"},
    {id:"ed",label:"Deporte",short:"Deporte",t:"check"},
@@ -287,6 +311,7 @@ function demo(){
     e.acos=(rnd()<0.6?(k<0.5?"00:":"23:"):(k<0.5?"23:":"22:"))+(rnd()<0.5?"00":"30"); e.lev=(rnd()<0.5?"07:":"07:")+(rnd()<0.5?"00":"30");
     e.sue=Math.min(10,Math.round(5+k*2+rnd()*2)); e.sol=Math.round((10+k*15+rnd()*10)/5)*5;
     e.s1=Math.max(1,Math.round(8-k*4+rnd()*2-1));e.s1a="gases"; if(rnd()<0.6){e.s2=Math.max(1,Math.round(6-k*3+rnd()*2-1));e.s2a="cefalea";}
+    if(rnd()<0.9){var hr=rnd()+k*0.5;e.hid=hr<0.45?1:hr<0.95?2:3;}
     if(rnd()<0.85)e.peso=Math.round((84-k*3.6+(rnd()-0.5)*1.2)*10)/10;
     x.d[day]=e;
   }
@@ -304,7 +329,8 @@ function dayQ(d){return S.d[d]||{};}
 function dv(d,id){return id==="dur"?sleepMin(dayQ(d)):dayQ(d)[id];}
 function setVal(d,id,v){if(S.demo){S=blank();}if(!S.d[d])S.d[d]={};if(v===null||v===undefined||v===""||v===false)delete S.d[d][id];else S.d[d][id]=v;save();}
 
-var hoySub=false; /* true: pantalla secundaria de Seguimiento de síntomas dentro de Mi día */
+var hoySub=false; /* true: pantalla secundaria de Seguimiento de síntomas dentro de Mi día; "hid": pantalla informativa de hidratación */
+var hq={u:null,s:null}; /* respuestas de la prueba rápida de hidratación (no se guardan) */
 var view="hoy", curDay=today(), curWeek=monday(today());
 var main=document.getElementById("main");
 
@@ -336,6 +362,7 @@ function control(r,d){
   if(r.t==="pct"){h='<div class="seg pct" role="group" aria-label="'+esc(r.label)+'">'+[0,10,20,30,40,50,60,70,80,90,100].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+' %</button>';}).join("")+"</div>";}
   else if(r.t==="sat"){h='<div class="seg" role="group" aria-label="Saciedad">'+[["=","= Justo"],["+","+ De más"],["-","− De menos"]].map(function(o){return '<button data-set="'+r.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";}
   else if(r.t==="scale"){h='<div class="seg scale" role="group" aria-label="'+esc(r.label)+'">'+[1,2,3,4,5,6,7,8,9,10].map(function(p){return '<button data-set="'+r.id+'" data-v="'+p+'" aria-pressed="'+(v===p)+'">'+p+"</button>";}).join("")+"</div>";}
+  else if(r.t==="hyd"){h='<div class="seg hyd" role="group" aria-label="'+esc(r.label)+'">'+HYD.map(function(o){return '<button data-set="'+r.id+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+'</div><button class="infolink" data-go="hid">¿Cómo saber si estuve bien hidratado?</button>';return h;}
   else if(r.t==="time"){h=hourSelect(r,v);}
   else if(r.t==="num"){h='<div class="num"><button data-step="'+r.id+'" data-d="-'+r.step+'" aria-label="Restar">−</button><input type="text" inputmode="decimal" autocomplete="off" class="dec" id="in_'+r.id+'" data-numin="'+r.id+'" value="'+decStr(v)+'" aria-label="'+esc(r.label)+'"><button data-step="'+r.id+'" data-d="'+r.step+'" aria-label="Sumar">+</button></div>';}
   if(v!=null&&v!=="")h+='<button class="clear" data-clear="'+r.id+'">Borrar</button>';
@@ -374,6 +401,7 @@ function renderHoy(){
     h+="</div></section>";
     return h;
   }
+  if(hoySub==="hid"){renderHid();return;}
   if(hoySub){
     h+=pilarHTML(PILAR_SIN).replace('<h2>'+PILAR_SIN.name+'</h2>','<h2>Seguimiento de síntomas</h2>');
     h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
@@ -397,6 +425,48 @@ function renderHoy(){
   document.getElementById("nextDay").onclick=function(){if(curDay<today()){curDay=addDays(curDay,1);render();}};
 }
 
+/* ---------- HIDRATACIÓN: pantalla informativa (libro: Nutrición apropiada · El marco y el algoritmo, #4 Suficiente agua) ---------- */
+var ICO_GOTA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>';
+var ICO_SED='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l-1.5 16h-7z"/><path d="M7.6 10h8.8"/></svg>';
+function hidResult(){if(hq.u==null||hq.s==null)return null;var bad=(hq.u==="poco"?1:0)+(hq.s==="si"?1:0);return 3-bad;}
+function renderHid(){
+  var d=curDay,hoy=d===today(),cuando=hoy?"hoy":d===addDays(today(),-1)?"ayer":"ese día";
+  var h='<button class="backbtn" id="backHoy">‹ Volver a Mi día</button>';
+  h+='<div class="card"><h3>¿Cómo saber si estuviste bien hidratado?</h3><p style="margin:0">En la mayoría de los casos, <b>tu mejor guía es la sed</b>. En una persona sana es una señal sensible y confiable: alcanza con tomar cuando aparece, sin postergarla. No hace falta llegar a 3 litros ni anticiparse a la sed.</p></div>';
+  h+='<div class="card"><h3>Dos señales para revisar al final del día</h3><p class="muted" style="margin:0">Los estudios muestran que estas dos señales alcanzan para saber si tomaste suficiente líquido.</p>'
+    +'<div class="hidsig"><span class="n">'+ICO_GOTA+'</span><div><b class="t">¿Cuántas veces orinaste?</b>Si fueron <b>6 o más</b>, es una buena señal. Menos de 6 veces indica que te faltó agua.</div></div>'
+    +'<div class="hidsig"><span class="n">'+ICO_SED+'</span><div><b class="t">¿Anduviste con sed?</b>Si no tuviste sed, o tomaste apenas apareció, vas bien. Sentirte "un poco sediento" durante el día es señal de que te faltó agua.</div></div>'
+    +'<p class="muted" style="margin:10px 0 0">Otra pista: la orina de color oscuro también indica que te falta agua.</p></div>';
+  var res=hidResult();
+  h+='<div class="card"><h3>Hacé la prueba de '+cuando+'</h3><p class="muted" style="margin:0">Dos preguntas y te digo qué anotar.</p>'
+    +'<div class="hidq"><p>¿Cuántas veces orinaste '+cuando+'?</p><div class="seg">'+[["mucho","6 o más"],["poco","Menos de 6"]].map(function(o){return '<button data-hq="u" data-v="'+o[0]+'" aria-pressed="'+(hq.u===o[0])+'">'+o[1]+"</button>";}).join("")+'</div></div>'
+    +'<div class="hidq"><p>¿Anduviste con sed?</p><div class="seg">'+[["no","No (o tomé apenas apareció)"],["si","Sí, me quedé con sed"]].map(function(o){return '<button data-hq="s" data-v="'+o[0]+'" aria-pressed="'+(hq.s===o[0])+'">'+o[1]+"</button>";}).join("")+'</div></div>';
+  if(res!=null){
+    var msg=res===3?"¡Muy bien! Seguí respondiendo a tu sed.":res===2?"Una de las dos señales indica que te faltó agua. Probá tener una botella o un vaso a mano y tomar apenas aparezca la sed.":"Las dos señales indican que te faltó agua. Mañana tené líquido a mano y no postergues la sed. Si hace calor o entrenaste, planificá cuándo vas a tomar.";
+    h+='<div class="hidres" aria-live="polite"><span class="muted">Tu hidratación de '+cuando+' fue:</span><span class="big">'+hydL(res,1)+'</span><span>'+msg+'</span><button class="btn" id="hidSave">Anotar «'+hydL(res,1)+'» en Mi día</button></div>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h3>Cuándo la sed llega tarde o no alcanza</h3><p style="margin:0">En estas situaciones conviene <b>planificar</b> cuándo vas a tomar:</p><ul class="lst">'
+    +'<li>Las primeras semanas de un cambio alimentario con menos harinas y azúcares: el cuerpo elimina más agua y sales por la orina.</li>'
+    +'<li>Los días de calor.</li>'
+    +'<li>Los entrenamientos exigentes o largos. Ojo: también existe el riesgo contrario, tomar de más.</li>'
+    +'<li>Si transpirás mucho o tu sudor es muy salado.</li>'
+    +'<li>Con los años, porque la sed se debilita.</li></ul>'
+    +'<div class="aviso" style="margin-top:8px"><b>Si tenés una enfermedad del corazón o del riñón</b>la cantidad de líquido puede requerir una indicación de tu médico.</div></div>';
+  h+='<div class="card"><h3>¿Qué cuenta como líquido?</h3><ul class="lst">'
+    +'<li><b>El agua con gas</b> hidrata igual que la común. No hay evidencia de que descalcifique los huesos: eso se vio con las gaseosas cola.</li>'
+    +'<li><b>El mate, el té y el café</b>, en cantidades moderadas, también cuentan. Como referencia, una taza de café tiene entre 80 y 100 mg de cafeína y un litro de mate, unos 300 mg. El máximo recomendado para la mayoría de los adultos es 400 mg por día (200 mg en el embarazo).</li>'
+    +'<li><b>Un beneficio extra:</b> junto con las proteínas y la fibra, el agua te ayuda a sentirte satisfecho.</li></ul></div>';
+  h+='<div class="lema">Respondé a tu sed sin postergarla. Con calor, mucha transpiración, ejercicio exigente o edad avanzada, planificá tu hidratación.</div>';
+  h+='<p class="muted" style="margin:0;text-align:center">Basado en <i>Mejor sin pastillas</i> · Nutrición apropiada: el marco y el algoritmo.</p>';
+  h+='<footer>Dr. Mauro Tortolo · @mejorsinpastillas</footer>';
+  main.innerHTML=h;
+  document.getElementById("backHoy").onclick=backToHid;
+  var sb=document.getElementById("hidSave");
+  if(sb)sb.onclick=function(){var v=hidResult();setVal(curDay,"hid",v);hq={u:null,s:null};toast("Guardado · Hidratación "+hydL(v,1).toLowerCase());backToHid();};
+}
+function backToHid(){hoySub=false;render();var b=main.querySelector('[data-go="hid"]');if(b)b.scrollIntoView({block:"center"});}
+
 /* ---------- HOJA INFERIOR (confirmaciones) ---------- */
 var sheetBg=document.getElementById("sheetBg"),sheet=document.getElementById("sheet");
 function closeSheet(){sheetBg.classList.remove("open");}
@@ -411,6 +481,7 @@ function rowSummary(r,vals){
   if(r.t==="calc"){var am=xs.reduce(function(s,x){return s+x;},0)/xs.length;return {txt:dstr(am,true),val:am};}
   if(r.t==="time"){var ms=xs.map(function(t){return tmin(t,r.late);});var a=ms.reduce(function(s,x){return s+x;},0)/ms.length;return {txt:mstr(a),val:a};}
   if(r.t==="sat"){var eq=xs.filter(function(v){return v==="=";}).length;return {txt:eq+"/"+xs.length+" =",val:eq/xs.length};}
+  if(r.t==="hyd"){var gd=xs.filter(function(v){return v===3;}).length,ha=xs.reduce(function(s,x){return s+x;},0)/xs.length;return {txt:"buena "+gd+" de "+xs.length+" días",val:ha};}
   var avg=xs.reduce(function(s,x){return s+x;},0)/xs.length;
   if(r.t==="pct")return {txt:Math.round(avg)+" %",val:avg};
   if(r.id==="pasos")return {txt:num(avg/1000,1)+" mil",val:avg};
@@ -423,6 +494,7 @@ function cellTxt(r,v,d){
   if(r.t==="pct")return v+"%";
   if(r.t==="calc")return dstr(v,true);
   if(r.t==="sat")return v==="-"?"−":v;
+  if(r.t==="hyd")return hydL(v);
   if(r.id==="pasos")return num(v/1000,1)+"k";
   return String(v).replace(".",",");
 }
@@ -445,6 +517,7 @@ function txtCell(r,v,d){
   if(r.t==="check")return v?"✓":"";
   if(r.t==="pct")return v+" %";
   if(r.t==="calc")return dstr(v,true);
+  if(r.t==="hyd")return hydL(v);
   if(r.id==="pasos")return num(v/1000,1)+" mil";
   return String(v).replace(".",",");
 }
@@ -675,18 +748,18 @@ function weeklySeries(id){
 /* Decimales: en iPhone el teclado en español pone coma y un input type=number la descarta. Se usa texto con teclado decimal y se acepta coma o punto. */
 function decStr(v){return v==null||v===""?"":String(v).replace(".",",");}
 function parseDec(x){var v=parseFloat(String(x==null?"":x).trim().replace(/\s/g,"").replace(",","."));return isNaN(v)?null:v;}
-function fmtVal(id,v){if(v==null)return "";if(isSym(id))return num(v,1);if(SPECIAL[id]){var kk=Math.round(v);return kk+(kk===1?" día":" días");}if(id==="peso"||id==="cint")return num(v,1);var r=ROWS[id];if(r.t==="time")return mstr(v);if(r.t==="calc")return dstr(v);if(r.t==="check"){var k=Math.round(v);return k+(k===1?" día":" días");}if(r.t==="pct")return Math.round(v)+" %";if(r.t==="sat")return Math.round(v*100)+" %";if(r.id==="pasos")return num(v/1000,1)+" mil";return num(v,1);}
+function fmtVal(id,v){if(v==null)return "";if(isSym(id))return num(v,1);if(SPECIAL[id]){var kk=Math.round(v);return kk+(kk===1?" día":" días");}if(id==="peso"||id==="cint")return num(v,1);var r=ROWS[id];if(r.t==="time")return mstr(v);if(r.t==="calc")return dstr(v);if(r.t==="check"){var k=Math.round(v);return k+(k===1?" día":" días");}if(r.t==="pct")return Math.round(v)+" %";if(r.t==="sat")return Math.round(v*100)+" %";if(r.t==="hyd")return num(v,1)+" de 3";if(r.id==="pasos")return num(v/1000,1)+" mil";return num(v,1);}
 function chart(series,id,comp){
   var pts=series.filter(function(s){return s.v!=null;});
   if(pts.length<2)return '<p class="muted">El gráfico aparece cuando completes al menos dos semanas con datos.</p>';
   var W=340,H=190,pl=46,pr=14,pt=14,pb=30,n=series.length;
   var vals=pts.map(function(p){return p.v;});var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
   var r=ROWS[id]||(SPECIAL[id]?{t:"check"}:isSym(id)?{t:"scale"}:{});
-  if(r.t==="check"){mn=0;mx=7;}else if(r.t==="pct"){mn=0;mx=100;}else if(r.t==="scale"){mn=1;mx=10;}else if(r.t==="sat"){mn=0;mx=1;}
+  if(r.t==="check"){mn=0;mx=7;}else if(r.t==="pct"){mn=0;mx=100;}else if(r.t==="scale"){mn=1;mx=10;}else if(r.t==="sat"){mn=0;mx=1;}else if(r.t==="hyd"){mn=1;mx=3;}
   else{if(mx===mn){mx+=1;mn-=1;}var pad=(mx-mn)*0.2;mn-=pad;mx+=pad;if(r.t!=="time")mn=Math.max(0,mn);}
   function x(i){return pl+(W-pl-pr)*(n===1?0.5:i/(n-1));}
   function y(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));}
-  var g="";for(var k=0;k<=4;k++){var v=mn+(mx-mn)*k/4;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+(r.t==="time"?mstr(v):r.t==="calc"?dstr(v,true):r.t==="check"?num(v,0):r.t==="pct"?Math.round(v):r.t==="sat"?Math.round(v*100)+"%":r.id==="pasos"?num(v/1000,0)+"k":num(v,1))+"</text>";}
+  var g="";for(var k=0;k<=4;k++){var v=mn+(mx-mn)*k/4;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+(r.t==="time"?mstr(v):r.t==="calc"?dstr(v,true):r.t==="check"?num(v,0):r.t==="pct"?Math.round(v):r.t==="sat"?Math.round(v*100)+"%":r.t==="hyd"?(v%1?"":hydL(v)):r.id==="pasos"?num(v/1000,0)+"k":num(v,1))+"</text>";}
   var lbl="";series.forEach(function(s,i){if(n<=6||i%2===(n-1)%2)lbl+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+shortDate(s.m)+"</text>";});
   var line="",dots="";series.forEach(function(s,i){if(s.v==null)return;line+=(line?" L":"M")+x(i)+","+y(s.v);var last=s===pts[pts.length-1];dots+='<circle cx="'+x(i)+'" cy="'+y(s.v)+'" r="'+(last?5:3.5)+'" fill="'+(last?"var(--green)":"var(--card)")+'" stroke="var(--green)" stroke-width="2"/>';});
   var cl="";
@@ -711,11 +784,12 @@ function dnum(d,id){
 function wkDays(m){return [0,1,2,3,4,5,6].map(function(i){return addDays(m,i);});}
 function avg(xs){xs=xs.filter(function(v){return v!=null;});return xs.length?xs.reduce(function(a,b){return a+b;},0)/xs.length:null;}
 function kind(id){if(id==="peso")return "peso";if(isSym(id))return "scale";var r=ROWS[id];return r.t==="calc"?"dur":r.t;}
-function fmtD(id,v){if(v==null)return "—";var k=kind(id);if(k==="time")return mstr(v);if(k==="dur")return dstr(v);if(k==="pct")return Math.round(v)+" %";if(id==="pasos")return num(v/1000,1)+" mil";if(id==="peso")return num(v,1)+" kg";if(ROWS[id]&&ROWS[id].unit)return num(v,0)+" "+ROWS[id].unit;return num(v,1);}
+function fmtD(id,v){if(v==null)return "—";var k=kind(id);if(k==="time")return mstr(v);if(k==="dur")return dstr(v);if(k==="pct")return Math.round(v)+" %";if(k==="hyd")return v%1?num(v,1)+" de 3":hydL(v,1);if(id==="pasos")return num(v/1000,1)+" mil";if(id==="peso")return num(v,1)+" kg";if(ROWS[id]&&ROWS[id].unit)return num(v,0)+" "+ROWS[id].unit;return num(v,1);}
 function ticksFor(id,vals){
   var k=kind(id),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),lo,hi,st,i,t=[];
   if(k==="pct")return [0,50,100];
   if(k==="scale")return [0,5,10];
+  if(k==="hyd")return [1,2,3];
   if(k==="time"||k==="dur"){
     if(k==="dur"){mn=Math.min(mn,360);mx=Math.max(mx,540);}
     st=Math.max(1,Math.ceil((mx-mn+60)/60/4))*60;lo=Math.floor((mn-20)/st)*st;hi=Math.ceil((mx+20)/st)*st;if(hi===lo)hi+=st;
@@ -726,7 +800,7 @@ function ticksFor(id,vals){
   for(i=lo;i<=hi+1e-9;i+=st)t.push(Math.round(i*100)/100);
   return t;
 }
-function tickTxt(id,v){var k=kind(id);if(k==="time")return mstr(v);if(k==="dur")return Math.round(v/60)+" h";if(id==="pasos")return num(v/1000,1).replace(",0","")+" mil";if(k==="pct")return v+" %";return num(v,1);}
+function tickTxt(id,v){var k=kind(id);if(k==="hyd")return hydL(v);if(k==="time")return mstr(v);if(k==="dur")return Math.round(v/60)+" h";if(id==="pasos")return num(v/1000,1).replace(",0","")+" mil";if(k==="pct")return v+" %";return num(v,1);}
 /* Un gráfico chico: la semana elegida (azul) sobre la anterior (gris), día por día */
 function dayChart(id,title,cur,prev,curDays,prevDays){
   var all=cur.concat(prev).filter(function(v){return v!=null;});
@@ -821,7 +895,7 @@ function kpiList(m,pm){
     ["Días de entrenamiento",hasRec(m)?trainDays(m):null,hasRec(pm)?trainDays(pm):null,function(v){return v+" de 7";}]];
 }
 function evoSections(){
-  var s=[["Nutrición apropiada",[["qc","Qué comer (% adecuado)"],["pb","Primer bocado (hora)"],["ub","Último bocado (hora)"]]],
+  var s=[["Nutrición apropiada",[["qc","Qué comer (% adecuado)"],["pb","Primer bocado (hora)"],["ub","Último bocado (hora)"],["hid","Hidratación"]]],
     ["Entrenamiento físico",[["grid","Ejercicio",FIS],["pasos","Pasos"]]],
     ["Entrenamiento mental",[["med","Meditación (minutos)"],["grid","Otras prácticas",["m2","m3"]]]],
     ["Conexión natural",[["apag","Apagado de pantallas (hora)"],["acos","Me acosté (hora)"],["lev","Me levanté (hora)"],["dur","Tiempo de sueño (horas)"],["sue","Calidad del sueño (1 a 10)"],["sol","Exposición al sol (minutos)"]]],
@@ -919,6 +993,8 @@ main.addEventListener("click",function(e){
   var tp=e.target.closest("[data-tip]");if(tp){toast(tp.getAttribute("data-tip"));return;}
   var t=e.target.closest("button");if(!t)return;
   var id;
+  if(t.getAttribute("data-go")==="hid"){hoySub="hid";render();return;}
+  if((id=t.getAttribute("data-hq"))){hq[id]=t.getAttribute("data-v");rerender();var hr=main.querySelector(".hidres");if(hr)hr.scrollIntoView({block:"nearest"});return;}
   if((id=t.getAttribute("data-toggle"))){var wasDemo=!!S.demo,cur=dayQ(curDay)[id]===true;setVal(curDay,id,!cur);if(ROWS[id].act){var sel=main.querySelector('[data-act="'+id+'"]');var av=sel?sel.value:"";if(!cur&&av){setVal(curDay,id+"a",av);if(av==="otro"){var ti=main.querySelector('[data-acttxt="'+id+'"]');if(ti&&ti.value.trim())setVal(curDay,id+"t",ti.value.trim());}}if(cur){setVal(curDay,id+"a",null);setVal(curDay,id+"t",null);}if(!cur&&!av)toast("Elegí también qué actividad hiciste");}if(wasDemo||Object.keys(S.d).length===1)rerender();else t.setAttribute("aria-pressed",!cur);return;}
   if((id=t.getAttribute("data-set"))){var r=ROWS[id];var v=t.getAttribute("data-v");v=(r.t==="sat")?v:+v;var same=dayQ(curDay)[id]===v;
     if(r.act==="sin"){var sv=S.lastAct&&S.lastAct[id];if(!sv&&!same){toast("Elegí primero el síntoma de la lista");return;}setVal(curDay,id,same?null:v);setVal(curDay,id+"a",same?null:sv);rerender();return;}
@@ -961,7 +1037,7 @@ function rerender(){var st=main.scrollTop;render();main.scrollTop=st;}
 function render(){
   document.querySelectorAll("nav button").forEach(function(b){if(b.getAttribute("data-view")===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   document.getElementById("title").textContent="Mi día";document.title=document.getElementById("title").textContent;
-  document.getElementById("subtitle").textContent={hoy:hoySub?"Seguimiento de síntomas específicos.":"Al terminar el día, anotá cómo cuidaste tu salud.",evolucion:"Todos tus hábitos, de un vistazo.",mas:"Ajustes y copia de seguridad."}[view];
+  document.getElementById("subtitle").textContent={hoy:hoySub==="hid"?"Hidratación: cómo saber si tomaste suficiente.":hoySub?"Seguimiento de síntomas específicos.":"Al terminar el día, anotá cómo cuidaste tu salud.",evolucion:"Todos tus hábitos, de un vistazo.",mas:"Ajustes y copia de seguridad."}[view];
   if(view==="hoy")renderHoy();else if(view==="evolucion")renderEvolucion();else renderMas();
   main.scrollTop=0;
 }
