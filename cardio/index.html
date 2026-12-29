@@ -78,6 +78,13 @@ td.del{text-align:right}
 .btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--navy);color:#fff}
 :root[data-theme="dark"] .btn{color:#11131C}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#11131C}}
+/* Botón principal: mismo estilo que "Mi día" en la portada */
+.addbig{flex:none;display:flex;gap:14px;align-items:center;width:100%;min-height:84px;padding:12px 16px;text-align:left;background:var(--mint);color:var(--ink);border:1.5px solid var(--green);border-radius:16px;box-shadow:0 2px 6px rgba(47,107,91,.18)}
+.addbig .ic{flex:none;width:52px;height:52px;border-radius:12px;background:var(--card);color:var(--green);display:grid;place-items:center}
+.addbig .ic svg{width:30px;height:30px}
+.addbig b{flex:1;font-size:22px;line-height:1.15}
+.addbig .go{flex:none;width:28px;height:28px;color:var(--green)}
+.addbig:active{transform:scale(.98)}
 .btn.sec{background:var(--mint);color:var(--good)}
 .btn.ghost{background:none;color:var(--navy);border:1px solid var(--line)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -436,7 +443,7 @@ function renderSem(){
   var h=topNotices(),cur=weekOf(new Date());
   h+='<div class="wnav"><button class="nbtn" id="wPrev" aria-label="Semana anterior">‹</button><div><b>Semana del '+weekRange(wsel)+'</b><span class="muted">'+(wsel===cur?"Esta semana":wsel===addDays(cur,-7)?"Semana pasada":"")+'</span></div><button class="nbtn" id="wNext" aria-label="Semana siguiente"'+(wsel>=cur?" disabled":"")+'>›</button></div>';
   var list=sesOfWeek(wsel,null);
-  h+='<button class="btn" id="addNew" style="padding:16px;font-size:19px">+ Registrar una sesión</button>';
+  h+='<button class="addbig" id="addNew"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>Registrar una sesión</b><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
   if(list.length){
     h+='<div class="list">'+list.map(function(s){var km=sesKm(s),mn=sesMin(s);return '<button class="ses" data-ses="'+s.id+'"><span class="txt"><span class="name">'+dayTxt(s.date)+" · "+D(s.disc).name+'</span><span class="meta">'+esc(sesTxt(s))+'</span><span class="meta"><b>'+(km?distTxt(s.disc,km)+" en ":"")+Math.round(mn)+" min</b>"+(s.obs?" · "+esc(s.obs):"")+'</span></span><span class="chev">›</span></button>';}).join("")+"</div>";
     usedDiscs().forEach(function(x){var l=sesOfWeek(wsel,x.id);if(!l.length)return;var r=sum(l,x.id);
