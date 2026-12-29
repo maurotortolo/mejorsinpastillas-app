@@ -80,6 +80,15 @@ label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
 .daysel input{width:22px;height:22px;flex:none}
 .daysel small{margin-left:auto;color:var(--muted);font-size:13px}
 .preview{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:var(--bg)}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fotos.una{grid-template-columns:1fr}
+.fotos .f{position:relative}
+.fotos img{display:block}
+.fotos:not(.una) img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--bg)}
+.fotos .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(10,12,25,.65);color:#fff;font-size:20px;line-height:1}
+.fotos .x:disabled{opacity:.4}
+.phw{position:relative;flex:none;width:96px;height:96px}
+.phw .n{position:absolute;right:5px;bottom:5px;background:rgba(10,12,25,.72);color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px}
 .sheet-bg{position:fixed;inset:0;background:rgba(10,12,25,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .sheet-bg.open{display:flex}
 .sheet{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow-y:auto}
@@ -105,6 +114,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 8px}
 </div>
 <input type="file" id="fileCam" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
 <input type="file" id="fileGal" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
+<input type="file" id="moreCam" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
+<input type="file" id="moreGal" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
 <div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -191,6 +202,11 @@ function shrink(file){
   });
 }
 
+/* Una comida puede tener varias fotos (segundo plato, postre): la primera sigue en "foto", como siempre, y las demás van en "mas". */
+var MAXF=6;
+function fotosDe(m){return (m.foto?[m.foto]:[]).concat(m.mas||[]);}
+function ponerFotos(m,fs){m.foto=fs[0]||null;if(fs.length>1)m.mas=fs.slice(1);else delete m.mas;}
+
 var toastT;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2400);}
 var UI={};try{UI=JSON.parse(localStorage.getItem(HKEY)||"{}");}catch(e){}
@@ -211,14 +227,15 @@ function renderDia(){
     freeUrls();
     var h="";
     if(isIOS()&&!standalone()&&!UI.hideIOS)h+='<div class="banner"><div><b>Instalala en tu iPhone.</b> Tocá Compartir en Safari y elegí <b>Agregar a pantalla de inicio</b>. Si no la instalás, el iPhone puede borrar tus fotos cuando pasan unos días sin usarla.</div><div><button class="btn ghost" id="hideIOS">Entendido</button></div></div>';
-    if(!UI.hideIntro)h+='<div class="banner"><div><b>Cómo registrar tus comidas</b><br>1. Sacale una foto al plato <b>antes de empezar</b>, con un cubierto o tu mano al lado para que se vea el tamaño.<br>2. Escribí en una línea qué es y cuánto, sobre todo lo que no se ve: aceite, azúcar, salsas, bebidas.<br>3. Antes de la consulta, tocá <b>Enviar a Mauro por WhatsApp</b>, abajo de todo.</div><div><button class="btn ghost" id="hideIntro">Entendido</button></div></div>';
+    if(!UI.hideIntro)h+='<div class="banner"><div><b>Cómo registrar tus comidas</b><br>1. Sacale una foto al plato <b>antes de empezar</b>, con un cubierto o tu mano al lado para que se vea el tamaño.<br>2. Escribí en una línea qué es y cuánto, sobre todo lo que no se ve: aceite, azúcar, salsas, bebidas.<br>3. ¿Hay segundo plato o postre? Tocá esa comida y <b>sumale otra foto</b>.<br>4. Antes de la consulta, tocá <b>Enviar a Mauro por WhatsApp</b>, abajo de todo.</div><div><button class="btn ghost" id="hideIntro">Entendido</button></div></div>';
     h+='<div class="daynav"><button id="prevDay" aria-label="Día anterior">‹</button><div class="lbl"><b>'+dayLabel(d)+'</b><span class="muted">'+DIAS_L[dow(d)]+" "+shortDate(d)+'</span></div><button id="nextDay" aria-label="Día siguiente"'+(d>=today()?" disabled":"")+'>›</button></div>';
     h+='<div class="add"><button class="btn big" id="addCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Sacar foto</button><button class="btn sec" id="addGal">Elegir de la galería</button><button class="btn ghost" id="addTxt">Anotar sin foto</button></div>';
     if(ms.length){
       var t=ms.map(function(m){return m.time;});
-      h+='<p class="muted" style="margin:0">'+ms.length+(ms.length===1?" comida":" comidas")+" · primer bocado "+t[0]+(ms.length>1?" · último "+t[t.length-1]:"")+"</p>";
+      h+='<p class="muted" style="margin:0">'+ms.length+(ms.length===1?" comida":" comidas")+" · primer bocado "+t[0]+(ms.length>1?" · último "+t[t.length-1]:"")+"<br>¿Segundo plato o postre? Tocá la comida y sumale otra foto.</p>";
       h+='<div class="meals">'+ms.map(function(m){
-        var ph=m.foto?'<img class="ph" alt="Foto de '+esc(tipoL(m.tipo)||"la comida")+'" src="'+objUrl(m.foto)+'">':'<span class="ph">Sin foto</span>';
+        var nf=fotosDe(m).length;
+        var ph=m.foto?'<span class="phw"><img class="ph" alt="Foto de '+esc(tipoL(m.tipo)||"la comida")+'" src="'+objUrl(m.foto)+'">'+(nf>1?'<span class="n">'+nf+" fotos</span>":"")+"</span>":'<span class="ph">Sin foto</span>';
         return '<button class="meal" data-edit="'+m.id+'">'+ph+'<span class="tx"><b>'+m.time+" · "+esc(tipoL(m.tipo)||"Comida")+'</b>'+(m.nota?'<span class="nota">'+esc(m.nota)+"</span>":'<span class="falta">Tocá para contar qué es y cuánto</span>')+(m.sat?'<span><span class="chip">'+satL(m.sat)+"</span></span>":"")+"</span></button>";
       }).join("")+"</div>";
     }else h+='<p class="muted" style="margin:0;text-align:center">Todavía no registraste comidas '+(d===today()?"hoy":"este día")+".</p>";
@@ -257,33 +274,69 @@ document.getElementById("fileCam").onchange=onFile;
 document.getElementById("fileGal").onchange=onFile;
 
 /* ---------- Hoja para completar o corregir una comida ---------- */
-var sheetBg=document.getElementById("sheetBg"),sheet=document.getElementById("sheet"),sheetUrl=null;
-function closeSheet(){sheetBg.classList.remove("open");if(sheetUrl){URL.revokeObjectURL(sheetUrl);sheetUrl=null;}}
+var sheetBg=document.getElementById("sheetBg"),sheet=document.getElementById("sheet"),sheetUrls=[],sumarFotos=null,ocupado=false;
+function freeSheet(){sheetUrls.forEach(function(u){URL.revokeObjectURL(u);});sheetUrls=[];}
+/* Mientras se guarda una foto, la hoja no se cierra: así no se pierde ni se pisa nada. */
+function closeSheet(){if(ocupado)return;sheetBg.classList.remove("open");freeSheet();sumarFotos=null;}
+function onMore(e){var fs=[].slice.call(e.target.files||[]);e.target.value="";if(fs.length&&sumarFotos)sumarFotos(fs);}
+document.getElementById("moreCam").onchange=onMore;
+document.getElementById("moreGal").onchange=onMore;
 sheetBg.addEventListener("click",function(e){if(e.target===sheetBg)closeSheet();});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
 function openMeal(id,isNew){
   getMeal(id).then(function(m){
     if(!m)return;
     var st={tipo:m.tipo,sat:m.sat,tipoHand:!isNew};
-    if(sheetUrl)URL.revokeObjectURL(sheetUrl);sheetUrl=m.foto?URL.createObjectURL(m.foto):null;
     function seg(name,opts,v){return '<div class="seg" role="group" aria-label="'+name+'">'+opts.map(function(o){return '<button data-'+name+'="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+"</button>";}).join("")+"</div>";}
     sheet.innerHTML='<h3 id="sheetTitle">'+(isNew?(m.foto?"Foto guardada":"Nueva comida"):"Tu comida")+"</h3>"+
-      (sheetUrl?'<img class="preview" alt="Foto de la comida" src="'+sheetUrl+'">':"")+
+      '<div id="mFotos" style="display:flex;flex-direction:column;gap:10px"></div>'+
       '<div><label>¿Qué comida es?</label>'+seg("tipo",TIPOS,st.tipo)+"</div>"+
       '<div><label for="mTime">Hora</label><input type="time" id="mTime" value="'+m.time+'"></div>'+
       '<div><label for="mNota">¿Qué es y cuánto?</label><textarea id="mNota" rows="3" placeholder="Por ejemplo: milanesa de pollo al horno, ensalada de tomate con 1 cucharada de aceite y un vaso de agua">'+esc(m.nota)+"</textarea></div>"+
       '<div><label>¿Cómo quedaste?</label>'+seg("sat",SAT,st.sat)+"</div>"+
       '<div class="btnrow"><button class="btn" id="mSave">Guardar</button></div><button class="link" id="mDel">Borrar esta comida</button>';
     sheetBg.classList.add("open");
+    var caja=document.getElementById("mFotos");
+    function leer(){m.time=document.getElementById("mTime").value||m.time;m.tipo=st.tipo;m.sat=st.sat;m.nota=document.getElementById("mNota").value.trim();}
+    function trabar(v){ocupado=v;["mSave","mDel"].forEach(function(k){var b=document.getElementById(k);if(b)b.disabled=v;});caja.querySelectorAll("button").forEach(function(b){b.disabled=v;});}
+    /* Solo se redibujan las fotos: lo que la persona ya escribió queda como está. */
+    function verFotos(){
+      freeSheet();var fs=fotosDe(m),n=fs.length;
+      caja.innerHTML=(n?'<div class="fotos'+(n===1?" una":"")+'">'+fs.map(function(b,i){var u=URL.createObjectURL(b);sheetUrls.push(u);return '<div class="f"><img'+(n===1?' class="preview"':"")+' alt="Foto '+(i+1)+' de la comida" src="'+u+'"><button class="x" data-quitar="'+i+'" aria-label="Quitar foto '+(i+1)+'">✕</button></div>';}).join("")+"</div>":"")+
+        (n<MAXF?'<div><label>'+(n?"¿Segundo plato, postre o bebida? Sumá otra foto":"¿Querés sumar una foto?")+'</label><div class="btnrow"><button class="btn sec" id="masCam">'+(n?"Sacar otra foto":"Sacar foto")+'</button><button class="btn ghost" id="masGal">De la galería</button></div></div>':'<p class="muted" style="margin:0">Llegaste al máximo de '+MAXF+" fotos por comida.</p>");
+      on("masCam",function(){document.getElementById("moreCam").click();});
+      on("masGal",function(){document.getElementById("moreGal").click();});
+      caja.querySelectorAll("[data-quitar]").forEach(function(b){b.onclick=function(){quitar(+b.getAttribute("data-quitar"));};});
+    }
+    function quitar(i){
+      freeSheet();var u=URL.createObjectURL(fotosDe(m)[i]);sheetUrls.push(u);
+      caja.innerHTML='<img class="preview" alt="Foto que vas a quitar" src="'+u+'"><p style="margin:0">¿Quitar esta foto? No se puede deshacer.</p><div class="btnrow"><button class="btn ghost" id="qNo">Cancelar</button><button class="btn" id="qYes">Quitar</button></div>';
+      on("qNo",verFotos);
+      on("qYes",function(){guardarFotos(fotosDe(m).filter(function(_,k){return k!==i;}),"Foto quitada");});
+    }
+    function guardarFotos(fs,msg){
+      var antes=fotosDe(m);trabar(true);leer();ponerFotos(m,fs);
+      return putMeal(m).then(function(){return syncPlanilla(m.day);}).then(function(){toast(msg);render();},function(){ponerFotos(m,antes);toast("No se pudo guardar. Revisá que tengas espacio en el teléfono.");}).then(function(){trabar(false);verFotos();});
+    }
+    sumarFotos=function(files){
+      var lugar=MAXF-fotosDe(m).length,sobran=files.length>lugar,nuevas=[],mal=0;
+      if(ocupado||lugar<1)return;
+      trabar(true);toast("Guardando foto…");
+      files.slice(0,lugar).reduce(function(p,f){return p.then(function(){return shrink(f).then(function(b){nuevas.push(b);},function(){mal++;});});},Promise.resolve()).then(function(){
+        if(!nuevas.length){trabar(false);toast("No se pudo leer esa imagen. Probá con otra.");return;}
+        return guardarFotos(fotosDe(m).concat(nuevas),sobran?"Se guardaron hasta "+MAXF+" fotos por comida":mal?"Alguna foto no se pudo leer":nuevas.length===1?"Foto agregada":"Fotos agregadas");
+      });
+    };
+    verFotos();
     sheet.querySelectorAll("[data-tipo]").forEach(function(b){b.onclick=function(){st.tipo=b.getAttribute("data-tipo");st.tipoHand=true;sheet.querySelectorAll("[data-tipo]").forEach(function(x){x.setAttribute("aria-pressed",x===b);});};});
     document.getElementById("mTime").onchange=function(e){if(st.tipoHand||!e.target.value)return;st.tipo=guessTipo(e.target.value);sheet.querySelectorAll("[data-tipo]").forEach(function(x){x.setAttribute("aria-pressed",x.getAttribute("data-tipo")===st.tipo);});};
     sheet.querySelectorAll("[data-sat]").forEach(function(b){b.onclick=function(){var v=b.getAttribute("data-sat");st.sat=st.sat===v?"":v;sheet.querySelectorAll("[data-sat]").forEach(function(x){x.setAttribute("aria-pressed",x.getAttribute("data-sat")===st.sat);});};});
     document.getElementById("mSave").onclick=function(){
-      m.time=document.getElementById("mTime").value||m.time;m.tipo=st.tipo;m.sat=st.sat;m.nota=document.getElementById("mNota").value.trim();
+      leer();
       putMeal(m).then(function(){return syncPlanilla(m.day);}).then(function(){closeSheet();render();toast("Guardado");},function(){toast("No se pudo guardar");});
     };
     document.getElementById("mDel").onclick=function(){
-      sheet.innerHTML='<h3 id="sheetTitle">Borrar comida</h3><p style="margin:0">¿Seguro que querés borrar esta comida'+(m.foto?" y su foto":"")+'? No se puede deshacer.</p><div class="btnrow"><button class="btn ghost" id="cfNo">Cancelar</button><button class="btn" id="cfYes">Borrar</button></div>';
+      sheet.innerHTML='<h3 id="sheetTitle">Borrar comida</h3><p style="margin:0">¿Seguro que querés borrar esta comida'+(fotosDe(m).length>1?" y sus fotos":m.foto?" y su foto":"")+'? No se puede deshacer.</p><div class="btnrow"><button class="btn ghost" id="cfNo">Cancelar</button><button class="btn" id="cfYes">Borrar</button></div>';
       on("cfNo",function(){closeSheet();openMeal(m.id,false);});
       on("cfYes",function(){delMeal(m.id).then(function(){return syncPlanilla(m.day);}).then(function(){closeSheet();render();toast("Comida borrada");});});
     };
@@ -320,10 +373,12 @@ function wrap(ctx,text,maxW){var words=String(text).split(/\s+/),lines=[],cur=""
 function blobImg(b){return new Promise(function(res){if(!b){res(null);return;}var u=URL.createObjectURL(b),i=new Image();i.onload=function(){res({i:i,u:u});};i.onerror=function(){URL.revokeObjectURL(u);res(null);};i.src=u;});}
 function dayImage(day,meals){
   var W=1080,P=48,PH=380,F='"Carlito",Calibri,"Segoe UI",Arial,sans-serif',nm=getName();
-  return Promise.all(meals.map(function(m){return blobImg(m.foto);})).then(function(imgs){
+  /* Las fotos de más van debajo de la principal, de a tres por fila. */
+  var G=16,PM=Math.floor((W-P*2-G*2)/3),cola=[];
+  return Promise.resolve().then(function(){
     var c=document.createElement("canvas"),x=c.getContext("2d");
     x.font="30px "+F;
-    var blocks=meals.map(function(m){var tx=W-P*2-PH-32;var lines=m.nota?wrap(x,m.nota,tx):["(sin descripción)"];return {lines:lines,h:Math.max(PH,56+lines.length*40+(m.sat?56:0))};});
+    var blocks=meals.map(function(m){var tx=W-P*2-PH-32;var lines=m.nota?wrap(x,m.nota,tx):["(sin descripción)"];var h0=Math.max(PH,56+lines.length*40+(m.sat?56:0)),filas=Math.ceil((m.mas||[]).length/3);return {lines:lines,h0:h0,h:h0+filas*(PM+G)};});
     var HH=200,H=HH+P+blocks.reduce(function(s,b){return s+b.h+56;},0)+70;
     c.width=W;c.height=H;x=c.getContext("2d");
     x.fillStyle="#F5F6FA";x.fillRect(0,0,W,H);
@@ -334,17 +389,24 @@ function dayImage(day,meals){
     x.globalAlpha=1;
     var y=HH+P;
     meals.forEach(function(m,i){
-      var b=blocks[i],im=imgs[i];
+      var b=blocks[i];
       x.fillStyle="#fff";x.strokeStyle="#DDE1EC";x.lineWidth=2;rr(x,P-16,y-16,W-2*P+32,b.h+32,24);x.fill();x.stroke();
-      if(im){var s=Math.min(im.i.naturalWidth,im.i.naturalHeight);x.save();rr(x,P,y,PH,PH,16);x.clip();x.drawImage(im.i,(im.i.naturalWidth-s)/2,(im.i.naturalHeight-s)/2,s,s,P,y,PH,PH);x.restore();URL.revokeObjectURL(im.u);}
-      else{x.fillStyle="#EEF0F6";rr(x,P,y,PH,PH,16);x.fill();x.fillStyle="#5D6478";x.font="30px "+F;x.textAlign="center";x.fillText("Sin foto",P+PH/2,y+PH/2+10);x.textAlign="left";}
+      if(m.foto)cola.push({b:m.foto,x:P,y:y,l:PH});
+      (m.mas||[]).forEach(function(f,k){cola.push({b:f,x:P+(k%3)*(PM+G),y:y+b.h0+G+Math.floor(k/3)*(PM+G),l:PM});});
+      if(!m.foto){x.fillStyle="#EEF0F6";rr(x,P,y,PH,PH,16);x.fill();x.fillStyle="#5D6478";x.font="30px "+F;x.textAlign="center";x.fillText("Sin foto",P+PH/2,y+PH/2+10);x.textAlign="left";}
       var tx=P+PH+32;
       x.fillStyle="#1C2033";x.font="bold 38px "+F;x.fillText(m.time+" · "+(tipoL(m.tipo)||"Comida"),tx,y+40);
       x.font="30px "+F;x.fillStyle=m.nota?"#1C2033":"#5D6478";b.lines.forEach(function(l,k){x.fillText(l,tx,y+92+k*40);});
       if(m.sat){var sy=y+92+b.lines.length*40+10,sl=satL(m.sat);x.font="bold 26px "+F;var sw=x.measureText(sl).width+32;x.fillStyle="#D6EFE6";rr(x,tx,sy-30,sw,44,22);x.fill();x.fillStyle="#2F6B5B";x.fillText(sl,tx+16,sy+2);}
       y+=b.h+56;
     });
-    x.fillStyle="#5D6478";x.font="26px "+F;x.textAlign="center";x.fillText("Mejor sin pastillas · app.mejorsinpastillas.com",W/2,H-30);
+    x.fillStyle="#5D6478";x.font="26px "+F;x.textAlign="center";x.fillText("Mejor sin pastillas · app.mejorsinpastillas.com",W/2,H-30);x.textAlign="left";
+    /* De a una foto por vez, para no llenar la memoria del teléfono. */
+    return cola.reduce(function(p,q){return p.then(function(){return blobImg(q.b);}).then(function(im){
+      if(!im)return;
+      var s=Math.min(im.i.naturalWidth,im.i.naturalHeight);x.save();rr(x,q.x,q.y,q.l,q.l,16);x.clip();x.drawImage(im.i,(im.i.naturalWidth-s)/2,(im.i.naturalHeight-s)/2,s,s,q.x,q.y,q.l,q.l);x.restore();URL.revokeObjectURL(im.u);
+    });},Promise.resolve()).then(function(){return c;});
+  }).then(function(c){
     return new Promise(function(res,rej){c.toBlob(function(bl){c.width=c.height=0;if(!bl){rej(new Error("blob"));return;}res(new File([bl],"comidas-"+day+".jpg",{type:"image/jpeg"}));},"image/jpeg",0.85);});
   });
 }
